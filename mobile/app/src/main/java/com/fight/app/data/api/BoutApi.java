@@ -49,6 +49,12 @@ public final class BoutApi {
         ApiClient.post("/bout/" + boutId + "/deposit", body, token, BoutItem.class, callback);
     }
 
+    public static void cancelBout(String token, int boutId, String reason, ApiCallback<BoutItem> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("rejection_reason", reason != null ? reason : "Dibatalkan otomatis karena batas waktu pembayaran habis");
+        ApiClient.post("/bout/" + boutId + "/reject", body, token, BoutItem.class, callback);
+    }
+
     public static void submitResult(
             String token,
             int boutId,

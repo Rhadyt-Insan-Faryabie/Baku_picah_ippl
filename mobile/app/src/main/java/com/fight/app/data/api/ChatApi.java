@@ -12,6 +12,18 @@ public final class ChatApi {
 
     private ChatApi() {}
 
+    public static class ChatStatus {
+        public boolean can_send;
+        public boolean user_paid;
+        public boolean partner_paid;
+        public Integer bout_id;
+        public String reason;
+    }
+
+    public static void getChatStatus(String token, int partnerId, ApiCallback<ChatStatus> callback) {
+        ApiClient.get("/chat/" + partnerId + "/status", token, ChatStatus.class, callback);
+    }
+
     public static void getMessages(String token, int partnerId, ApiCallback<List<ChatMessage>> callback) {
         Type listType = new TypeToken<List<ChatMessage>>() {}.getType();
         ApiClient.get("/chat/" + partnerId + "/messages", token, listType, callback);

@@ -23,6 +23,12 @@ class QrisChargeRequest(BaseModel):
     amount: int = 160000
 
 
+class VaChargeRequest(BaseModel):
+    bout_id: int
+    bank: str = "BCA"  # BCA, BNI, BRI, MANDIRI
+    amount: int = 160000
+
+
 class WebhookPayload(BaseModel):
     order_id: str  # Format: BOUT-{bout_id}-CHALLENGER or BP-BOUT-{bout_id}-ROLE
     transaction_status: str = "settlement"  # settlement, capture, pending, expire, cancel
@@ -56,6 +62,42 @@ def create_qris_charge(
         "merchant_name": "BAKU PICAH OFFICIAL ESCROW",
         "nmid": "ID1024098129031",
         "auto_settlement": True,
+        "expires_in_seconds": 900,
+    }
+
+
+@router.post("/charge-va")
+def create_va_charge(
+    payload: VaChargeRequest,
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate Virtual Account (VA) number for bout deposit (BCA/BNI/BRI/Mandiri)."""
+    bout = db.get(Bout, payload.bout_id)
+    if not bout:
+        raise HTTPException(status_code=404, detail="Bout tidak ditemukan")
+
+    bank = (payload.bank or "BCA").strip().upper()
+    bank_prefixes = {
+        "BCA": "70011",
+        "BNI": "88081",
+        "BRI": "26215",
+        "MANDIRI": "88908",
+    }
+    prefix = bank_prefixes.get(bank, "70011")
+    role_code = "1" if current_user.id == bout.challenger_id else "2"
+    va_number = f"{prefix}{role_code}{bout.id:06d}"
+    role_label = "CHALLENGER" if current_user.id == bout.challenger_id else "OPPONENT"
+
+    return {
+        "status": "success",
+        "order_id": f"BOUT-{bout.id}-{role_label}",
+        "bout_id": bout.id,
+        "bank": bank,
+        "va_number": va_number,
+        "amount": payload.amount,
+        "payment_type": "bank_transfer",
+        "merchant_name": "BAKU PICAH ESCROW",
         "expires_in_seconds": 900,
     }
 

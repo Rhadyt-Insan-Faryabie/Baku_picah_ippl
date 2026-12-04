@@ -71,6 +71,13 @@ public class ChatActivity extends AppCompatActivity {
         readIntentData();
         setupListeners();
         loadMessages();
+        loadChatPermission();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadChatPermission();
     }
 
     private void initViews() {
@@ -121,6 +128,39 @@ public class ChatActivity extends AppCompatActivity {
         btnSend.setOnClickListener(v -> sendMessage());
     }
 
+    private void loadChatPermission() {
+        if (TextUtils.isEmpty(token) || opponentId <= 0) return;
+
+        ChatApi.getChatStatus(token, opponentId, new ApiCallback<ChatApi.ChatStatus>() {
+            @Override
+            public void onSuccess(ChatApi.ChatStatus data) {
+                if (data == null || isFinishing()) return;
+                if (!data.can_send) {
+                    etMessage.setEnabled(false);
+                    etMessage.setHint("Bayar deposit dulu untuk membalas...");
+                    btnSend.setEnabled(false);
+                    btnSend.setAlpha(0.45f);
+                    MaterialTextView tvAgreementStatus = findViewById(R.id.tvAgreementStatus);
+                    if (tvAgreementStatus != null) {
+                        tvAgreementStatus.setText(data.partner_paid
+                                ? "Mode Baca Saja — Lawan sudah deposit, bayar depositmu untuk membalas"
+                                : "Chat terkunci — Ajukan laga & bayar deposit untuk mulai chat");
+                    }
+                } else {
+                    etMessage.setEnabled(true);
+                    etMessage.setHint("Tulis pesan...");
+                    btnSend.setEnabled(true);
+                    btnSend.setAlpha(1.0f);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // Keep default UI state if offline
+            }
+        });
+    }
+
     private void loadMessages() {
         if (TextUtils.isEmpty(token) || opponentId <= 0) return;
 
@@ -163,7 +203,12 @@ public class ChatActivity extends AppCompatActivity {
                 public void onSuccess(ChatMessage data) {}
 
                 @Override
-                public void onError(String message) {}
+                public void onError(String message) {
+                    Toast.makeText(ChatActivity.this,
+                            message != null ? message : "Bayar deposit dulu untuk mengirim pesan.",
+                            Toast.LENGTH_LONG).show();
+                    loadChatPermission();
+                }
             });
         }
     }
@@ -188,6 +233,11 @@ public class ChatActivity extends AppCompatActivity {
         tvContent.setText(messageText);
         tvContent.setTextColor(Color.WHITE);
         tvContent.setTextSize(13f);
+        tvContent.setMaxWidth((int) (260 * density));
+        tvContent.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
         bubbleLayout.addView(tvContent);
 
         String currentTime = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
@@ -235,6 +285,11 @@ public class ChatActivity extends AppCompatActivity {
         tvContent.setText(messageText);
         tvContent.setTextColor(ContextCompat.getColor(context, R.color.bp_login_text));
         tvContent.setTextSize(13f);
+        tvContent.setMaxWidth((int) (260 * density));
+        tvContent.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
         bubbleLayout.addView(tvContent);
 
         String currentTime = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());

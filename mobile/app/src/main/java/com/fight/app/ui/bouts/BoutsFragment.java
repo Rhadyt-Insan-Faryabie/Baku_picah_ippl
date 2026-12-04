@@ -104,15 +104,13 @@ public class BoutsFragment extends Fragment {
     }
 
     private void switchTab(boolean showUpcoming) {
-        int activeBg = ContextCompat.getColor(requireContext(), R.color.bp_blood);
-        int inactiveBg = ContextCompat.getColor(requireContext(), R.color.bp_surface);
         int activeText = ContextCompat.getColor(requireContext(), R.color.bp_white);
         int inactiveText = ContextCompat.getColor(requireContext(), R.color.bp_login_muted);
 
-        tabUpcoming.setBackgroundColor(showUpcoming ? activeBg : inactiveBg);
+        tabUpcoming.setBackgroundResource(showUpcoming ? R.drawable.bg_pill_blood : R.drawable.bg_card);
         tabUpcoming.setTextColor(showUpcoming ? activeText : inactiveText);
 
-        tabCompleted.setBackgroundColor(!showUpcoming ? activeBg : inactiveBg);
+        tabCompleted.setBackgroundResource(!showUpcoming ? R.drawable.bg_pill_blood : R.drawable.bg_card);
         tabCompleted.setTextColor(!showUpcoming ? activeText : inactiveText);
 
         containerUpcoming.setVisibility(showUpcoming ? View.VISIBLE : View.GONE);

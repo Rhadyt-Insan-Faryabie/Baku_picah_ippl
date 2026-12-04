@@ -37,6 +37,16 @@ def _recommendations_for(
 
     candidates = db.scalars(stmt).all()
 
+    # Loop kembali ke semua petarung lain jika semua sudah pernah di-swipe (ditolak/ditantang)
+    if not candidates:
+        loop_stmt = select(Fighter).where(
+            Fighter.id != current_user.id,
+            Fighter.role == "fighter",
+        )
+        if city:
+            loop_stmt = loop_stmt.where(Fighter.city.ilike(f"%{city}%"))
+        candidates = db.scalars(loop_stmt).all()
+
     scored: list[tuple[float, Fighter]] = []
     for candidate in candidates:
         if same_weight_class_only and current_user.weight_class != candidate.weight_class:

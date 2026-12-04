@@ -252,7 +252,11 @@ public class DiscoverFragment extends Fragment {
                     flCardContainer.setTranslationX(0f);
                     flCardContainer.setAlpha(1f);
                     queue.remove(0);
-                    showCurrentCard();
+                    if (queue.isEmpty()) {
+                        loadRecommendations();
+                    } else {
+                        showCurrentCard();
+                    }
                 })
                 .start();
 
