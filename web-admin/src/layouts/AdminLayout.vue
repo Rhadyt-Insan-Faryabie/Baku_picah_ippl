@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Sidebar from '../components/Sidebar.vue';
 import Topbar from '../components/Topbar.vue';
+import Footer from '../components/Footer.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -26,21 +27,22 @@ const titles = {
 </script>
 
 <template>
-  <div class="layout">
+  <div class="layout flex min-h-screen">
     <Sidebar
       :open="sidebarOpen"
       @close="sidebarOpen = false"
       @logout="logout"
     />
-    <div class="layout__main">
+    <div class="layout__main flex-1 flex flex-col min-w-0">
       <Topbar
         :title="titles[route.name] || 'BAKU PICAH CONTROL ROOM'"
         @toggle-sidebar="sidebarOpen = !sidebarOpen"
         @logout="logout"
       />
-      <main class="layout__content">
+      <main class="layout__content flex-1">
         <router-view />
       </main>
+      <Footer />
     </div>
   </div>
 </template>

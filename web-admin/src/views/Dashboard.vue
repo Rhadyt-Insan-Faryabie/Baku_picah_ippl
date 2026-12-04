@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import StatCard from '../components/StatCard.vue';
 import StatusBadge from '../components/StatusBadge.vue';
+import PageHeader from '../components/PageHeader.vue';
 import { stats, bouts, escrows } from '../services/mockData.js';
 
 const router = useRouter();
@@ -38,7 +39,12 @@ const recentLogs = [
     </div>
 
     <!-- 4 Metric Cards (Figma 3:1256) -->
-    <section class="dash__stats grid">
+    <PageHeader
+      title="Metrik Operasional Harian"
+      subtitle="Ringkasan aktivitas petarung, jadwal bout, dan status escrow"
+      icon="fa-solid fa-chart-line"
+    />
+    <section class="dash__stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <StatCard
         v-for="s in stats"
         :key="s.label"

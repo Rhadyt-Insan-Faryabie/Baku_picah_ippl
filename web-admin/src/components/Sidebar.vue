@@ -46,11 +46,16 @@ function handleLogout() {
   <aside class="sidebar" :class="{ 'sidebar--open': open }">
     <!-- Brand Header -->
     <div class="sidebar__brand">
-      <div class="sidebar__title">
-        <span class="sidebar__logo">BAKU</span>
-        <span class="sidebar__logo sidebar__logo--accent">PICAH</span>
+      <div class="flex items-center gap-2.5">
+        <img src="/logo-bakupicah.svg" alt="BAKU PICAH" class="w-8 h-8 rounded-lg" />
+        <div>
+          <div class="sidebar__title">
+            <span class="sidebar__logo">BAKU</span>
+            <span class="sidebar__logo sidebar__logo--accent">PICAH</span>
+          </div>
+          <div class="sidebar__tag">CONTROL ROOM</div>
+        </div>
       </div>
-      <div class="sidebar__tag">CONTROL ROOM</div>
     </div>
 
     <!-- Navigation List -->
