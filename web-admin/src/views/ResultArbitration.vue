@@ -1,29 +1,113 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { disputes as seed } from '../services/mockData.js';
+import api from '../services/api.js';
 
 const disputesList = ref([...seed]);
 const selectedDispute = ref(disputesList.value[0]);
 const decisionNote = ref('');
 const showSuccessNotice = ref(false);
 
+function mapBoutToArbitration(b) {
+  const nameA = b.challenger?.full_name || b.challenger?.username || `Fighter #${b.challenger_id}`;
+  const nameB = b.opponent?.full_name || b.opponent?.username || `Fighter #${b.opponent_id}`;
+  const base = b.deposit_amount || 50000;
+  const paidCount = (b.challenger_deposit_paid ? 1 : 0) + (b.opponent_deposit_paid ? 1 : 0);
+  const totalEscrow = `Rp${(paidCount * base).toLocaleString('id-ID')}`;
+  const isDone = b.status === 'completed';
+
+  let winnerLabel = 'Belum ada pemenang';
+  if (isDone) {
+    if (b.winner_id === b.challenger_id) winnerLabel = nameA;
+    else if (b.winner_id === b.opponent_id) winnerLabel = nameB;
+    else winnerLabel = 'Draw / No Contest';
+  }
+
+  return {
+    id: `ARB-${String(b.id).padStart(4, '0')}`,
+    rawBoutId: b.id,
+    boutId: `BT-${String(b.id).padStart(4, '0')}`,
+    fighterA: nameA,
+    fighterB: nameB,
+    fighterAId: b.challenger_id,
+    fighterBId: b.opponent_id,
+    venue: b.venue_name || b.location || 'Arena Netral',
+    rules: b.rules || 'MMA · 3×2 Menit',
+    date: new Date(b.updated_at || b.created_at).toLocaleDateString('id-ID'),
+    status: isDone ? 'Resolved' : 'Pending Review',
+    escrowAmount: totalEscrow,
+    claimed: isDone
+      ? `Hasil tercatat: ${winnerLabel} (${b.result_method || 'Decision'}, Ronde ${b.result_round || 3})`
+      : 'Menunggu hasil pertandingan atau laporan peserta',
+    counter: b.result_notes || b.notes || 'Tidak ada catatan sengketa tambahan',
+    evidenceUrl: '#',
+    decision: isDone
+      ? `Hasil disahkan: ${winnerLabel}. ${b.escrow_refunded ? 'Escrow sudah auto-refund.' : ''}`
+      : '',
+  };
+}
+
+async function loadRealArbitrations() {
+  try {
+    const res = await api.get('/bout/');
+    if (res.data && res.data.length > 0) {
+      const relevant = res.data.filter((b) => ['approved', 'completed'].includes(b.status));
+      if (relevant.length > 0) {
+        disputesList.value = relevant.map(mapBoutToArbitration);
+        selectedDispute.value = disputesList.value[0];
+        showSuccessNotice.value = selectedDispute.value.status === 'Resolved';
+      }
+    }
+  } catch (err) {
+    console.warn('Menggunakan data mock arbitrase:', err.message);
+  }
+}
+
+onMounted(() => {
+  loadRealArbitrations();
+});
+
 function selectDispute(item) {
   selectedDispute.value = item;
-  showSuccessNotice.value = false;
+  showSuccessNotice.value = item.status === 'Resolved' && Boolean(item.decision);
   decisionNote.value = '';
 }
 
-function resolveWithWinner(winnerName) {
+async function resolveWithWinner(winnerName, winnerId) {
   if (!selectedDispute.value) return;
+  if (selectedDispute.value.rawBoutId) {
+    try {
+      await api.post(`/bout/${selectedDispute.value.rawBoutId}/result`, {
+        winner_id: winnerId,
+        result_method: 'Decision (Admin Arbitrase)',
+        result_round: 3,
+        result_notes: decisionNote.value || `Disahkan Admin: ${winnerName}`,
+      });
+    } catch (err) {
+      console.warn('API arbitrase error:', err.message);
+    }
+  }
   selectedDispute.value.status = 'Resolved';
-  selectedDispute.value.decision = `Pemenang disahkan: ${winnerName}. Escrow dicairkan.`;
+  selectedDispute.value.decision = `Pemenang disahkan: ${winnerName}. Escrow otomatis di-refund.`;
   showSuccessNotice.value = true;
 }
 
-function resolveNoContest() {
+async function resolveNoContest() {
   if (!selectedDispute.value) return;
+  if (selectedDispute.value.rawBoutId) {
+    try {
+      await api.post(`/bout/${selectedDispute.value.rawBoutId}/result`, {
+        winner_id: null,
+        result_method: 'No Contest',
+        result_round: 3,
+        result_notes: decisionNote.value || 'Diputuskan No Contest oleh Admin',
+      });
+    } catch (err) {
+      console.warn('API arbitrase error:', err.message);
+    }
+  }
   selectedDispute.value.status = 'Resolved';
-  selectedDispute.value.decision = 'Hasil: No Contest. Escrow dikembalikan 50:50 ke masing-masing fighter.';
+  selectedDispute.value.decision = 'Hasil: No Contest. Escrow otomatis dikembalikan ke masing-masing fighter.';
   showSuccessNotice.value = true;
 }
 </script>
@@ -105,7 +189,7 @@ function resolveNoContest() {
             <button
               class="btn btn--side btn--side-a"
               :disabled="selectedDispute.status === 'Resolved'"
-              @click="resolveWithWinner(selectedDispute.fighterA)"
+              @click="resolveWithWinner(selectedDispute.fighterA, selectedDispute.fighterAId)"
             >
               Sahkan Pemenang: {{ selectedDispute.fighterA }}
             </button>
@@ -127,7 +211,7 @@ function resolveNoContest() {
             <button
               class="btn btn--side btn--side-b"
               :disabled="selectedDispute.status === 'Resolved'"
-              @click="resolveWithWinner(selectedDispute.fighterB)"
+              @click="resolveWithWinner(selectedDispute.fighterB, selectedDispute.fighterBId)"
             >
               Sahkan Pemenang: {{ selectedDispute.fighterB }}
             </button>

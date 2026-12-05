@@ -12,7 +12,7 @@ from app.models.fighter import Fighter
 from app.models.report import Report
 from app.schemas.report import ReportCreate, ReportOut, SanctionApply
 
-router = APIRouter(prefix="/reports", tags=["Reports & Moderation"])
+router = APIRouter(tags=["Reports & Moderation"])
 
 
 def _to_report_out(r: Report, db: Session) -> ReportOut:

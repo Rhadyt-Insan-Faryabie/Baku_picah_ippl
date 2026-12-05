@@ -156,8 +156,9 @@ public class ProfileSetupActivity extends AppCompatActivity {
         if (spPayoutMethod != null) {
             String[] methods = {"DANA", "GoPay", "OVO", "BCA", "BNI", "BRI", "Mandiri"};
             android.widget.ArrayAdapter<String> payoutAdapter = new android.widget.ArrayAdapter<>(
-                    this, android.R.layout.simple_spinner_item, methods);
-            payoutAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    this, R.layout.item_spinner_dark, methods);
+            payoutAdapter.setDropDownViewResource(R.layout.item_spinner_dark);
+            spPayoutMethod.setPopupBackgroundResource(R.color.bp_surface);
             spPayoutMethod.setAdapter(payoutAdapter);
         }
         btnSaveProfile = findViewById(R.id.btnSaveProfile);

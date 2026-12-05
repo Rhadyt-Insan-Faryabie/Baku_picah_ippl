@@ -164,7 +164,11 @@ public class BoutsFragment extends Fragment {
 
         btnSubmitResult.setOnClickListener(v -> {
             Intent intent = new Intent(requireContext(), SubmitResultActivity.class);
-            if (activeBout != null) intent.putExtra("bout_id", activeBout.id);
+            if (activeBout != null) {
+                intent.putExtra("bout_id", activeBout.id);
+                Fighter other = getOtherFighter(activeBout);
+                if (other != null) intent.putExtra("opponent_id", other.id);
+            }
             startActivity(intent);
         });
 

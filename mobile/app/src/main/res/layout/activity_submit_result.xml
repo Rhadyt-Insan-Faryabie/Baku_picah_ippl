@@ -86,50 +86,68 @@
                 android:textSize="12sp"
                 app:lineHeight="16sp" />
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.BP.Field"
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TextAppearance.BP.Login.Label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Pemenang (Saya / Lawan / Draw / No Contest)">
+                android:text="PEMENANG PERTANDINGAN" />
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etWinner"
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="7dp"
+                android:background="@drawable/bp_login_input">
+
+                <Spinner
+                    android:id="@+id/spWinner"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:textColor="@color/bp_login_text" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_height="match_parent"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp" />
+            </FrameLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.BP.Field"
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TextAppearance.BP.Login.Label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="Metode (Decision / KO / TKO / Submission / DSQ)">
+                android:layout_marginTop="14dp"
+                android:text="METODE KEMENANGAN" />
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etMethod"
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="7dp"
+                android:background="@drawable/bp_login_input">
+
+                <Spinner
+                    android:id="@+id/spMethod"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:textColor="@color/bp_login_text" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_height="match_parent"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp" />
+            </FrameLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.BP.Field"
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/TextAppearance.BP.Login.Label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="Ronde Berakhir">
+                android:layout_marginTop="14dp"
+                android:text="RONDE BERAKHIR" />
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etRound"
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="7dp"
+                android:background="@drawable/bp_login_input">
+
+                <Spinner
+                    android:id="@+id/spRound"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:textColor="@color/bp_login_text" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_height="match_parent"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp" />
+            </FrameLayout>
 
             <com.google.android.material.textview.MaterialTextView
                 style="@style/TextAppearance.BP.Login.Body"
@@ -171,6 +189,16 @@
                 android:layout_height="52dp"
                 android:layout_marginTop="24dp"
                 android:text="Kirim Hasil Pertandingan" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReportBout"
+                style="@style/Widget.BP.Login.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
+                android:text="Laporkan Pertandingan"
+                android:textColor="@color/bp_login_accent"
+                app:strokeColor="@color/bp_login_accent" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
