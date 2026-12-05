@@ -53,6 +53,25 @@ class BlackBoxTestCase(unittest.TestCase):
             self.assertIn("score", data[0])
             self.assertIn("reasons", data[0])
 
+    def test_tc_match_02_filter_recommendations_by_city_and_weight(self):
+        """TC-MATCH-02: Filter rekomendasi lawan berdasarkan kota dan kelas berat."""
+        res_city = client.get(
+            "/api/match/recommendations?city=Bandung&same_weight_class_only=true&limit=5",
+            headers=self.headers,
+        )
+        self.assertEqual(res_city.status_code, 200)
+        city_data = res_city.json()
+        self.assertIsInstance(city_data, list)
+        for item in city_data:
+            self.assertIn("bandung", item["fighter"]["city"].lower())
+
+        res_empty = client.get(
+            "/api/match/recommendations?city=KotaFiktif999&limit=5",
+            headers=self.headers,
+        )
+        self.assertEqual(res_empty.status_code, 200)
+        self.assertEqual(res_empty.json(), [])
+
     def test_tc_bout_01_propose_neutral_bout(self):
         """TC-BOUT-01: Pengajuan tanding di arena netral (FR-011, FR-012)."""
         res = client.post(

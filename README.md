@@ -21,7 +21,7 @@ Platform ini mengintegrasikan aplikasi mobile berbasis **Android Native (Java)**
 
 ### 1. Aplikasi Mobile Petarung (`mobile/` - Android Java)
 - **Autentikasi & Setup Identitas Petarung** — Registrasi akun, login (JWT), kelola profil fisik (bobot, tinggi, **kelas berat MMA otomatis**), kota domisili, dan disiplin bela diri (Boxing, Muay Thai, BJJ, Silat, dll).
-- **Discovery & Matchmaking (AI)** — Rekomendasi lawan dengan **skor kompatibilitas** dan **alasan kecocokan** (kelas berat, kota, kesamaan bela diri, kedekatan rekor), tombol Like/Pass.
+- **Discovery & Matchmaking (AI)** — Rekomendasi lawan dengan **skor kompatibilitas** dan **alasan kecocokan** (kelas berat, kota, kesamaan bela diri, kedekatan rekor), filter **40 kota seluruh Indonesia & kelas berat**, serta tombol Like/Pass.
 - **Match Inbox & Chat 1-on-1** — Obrolan privat antar petarung secara real-time.
 - **Ajukan Laga di Titik Tengah (Auto Neutral Arena)** — Rekomendasi otomatis sasana netral & aturan resmi keselamatan MMA 3x2 menit.
 - **Pembayaran Deposit Otomatis (Midtrans QRIS Escrow)** — 1-klik debit otomatis jaminan tanding Rp 160.000 ke rekening bersama.
@@ -33,7 +33,7 @@ Platform ini mengintegrasikan aplikasi mobile berbasis **Android Native (Java)**
 - **Verifikasi Laga (Bout Verification)** — Menyetujui/menolak ajuan laga sparring antar petarung.
 - **Buku Kas Escrow (Deposit & Escrow Ledger)** — Memantau saldo deposit yang diamankan di rekening penampung bersama.
 - **Moderasi & Sanksi Pelanggaran** — Menindaklanjuti laporan petarung dengan sanksi resmi (*Peringatan, Suspend 7 Hari, Ban Permanen*).
-- **Master Data Manajemen** — Kelola 9 kelas berat standar MMA dan master sasana/arena netral resmi.
+- **Master Data Manajemen** — Kelola 9 kelas berat standar MMA dan **23 sasana/arena netral resmi** di berbagai kota besar Indonesia.
 
 ---
 
@@ -204,7 +204,18 @@ Telah disediakan `Dockerfile` dan `Procfile` di direktori `backend/`.
 
 ---
 
-### 4. Build APK Android untuk HP Fisik
+### 4. Automated Testing
+- **Backend (Unit & Black Box Tests):**
+  ```bash
+  cd backend
+  .venv\Scripts\python.exe -m unittest discover tests -v
+  ```
+- **Mobile Static Verification:**
+  ```bash
+  python -m unittest discover -s mobile/tests -v
+  ```
+
+### 5. Build APK Android untuk HP Fisik
 Untuk menginstal aplikasi langsung di HP Android tanpa emulator:
 1. Di Android Studio: Menu **Build** > **Build Bundle(s) / APK(s)** > **Build APK(s)**.
 2. File output `.apk` tersimpan di:

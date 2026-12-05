@@ -8,11 +8,40 @@ import api from '../services/api.js';
 const activeTab = ref('weights'); // 'weights' | 'locations'
 
 const weightClasses = ref([...wcSeed]);
+const cities = [
+  'Banda Aceh', 'Medan', 'Padang', 'Pekanbaru', 'Batam', 'Jambi', 'Palembang',
+  'Bengkulu', 'Bandar Lampung', 'Pangkalpinang', 'Jakarta', 'Bogor', 'Depok',
+  'Tangerang', 'Bekasi', 'Bandung', 'Cirebon', 'Semarang', 'Solo', 'Yogyakarta',
+  'Surabaya', 'Malang', 'Denpasar', 'Mataram', 'Kupang', 'Pontianak',
+  'Palangkaraya', 'Banjarmasin', 'Balikpapan', 'Samarinda', 'Tarakan',
+  'Makassar', 'Palu', 'Kendari', 'Manado', 'Gorontalo', 'Ambon', 'Ternate',
+  'Sorong', 'Jayapura',
+];
+
 const locations = ref([
-  { id: 1, name: 'Baku Picah Neutral Octagon', city: 'Bandung', address: 'Jl. LLRE Martadinata No. 88', is_neutral: 'Ya (Official)' },
-  { id: 2, name: 'Garuda Boxing & Combat Arena', city: 'Bandung', address: 'Jl. Asia Afrika No. 120', is_neutral: 'Ya (Official)' },
-  { id: 3, name: 'Tiger MMA Center', city: 'Jakarta', address: 'Jl. Senopati No. 45', is_neutral: 'Ya (Official)' },
-  { id: 4, name: 'Surabaya Fight Dome', city: 'Surabaya', address: 'Jl. Mayjen Sungkono No. 100', is_neutral: 'Ya (Official)' },
+  { id: 1, name: 'Baku Picah Neutral Octagon', city: 'Bandung', address: 'Jl. LLRE Martadinata No. 88, Citarum, Bandung', is_neutral: 'Ya (Official)' },
+  { id: 2, name: 'Garuda Boxing & Combat Arena', city: 'Bandung', address: 'Jl. Asia Afrika No. 120, Bandung', is_neutral: 'Ya (Official)' },
+  { id: 3, name: 'Tiger MMA Center', city: 'Jakarta', address: 'Jl. Senopati No. 45, Kebayoran Baru, Jakarta Selatan', is_neutral: 'Ya (Official)' },
+  { id: 4, name: 'Surabaya Fight Dome', city: 'Surabaya', address: 'Jl. Mayjen Sungkono No. 100, Surabaya', is_neutral: 'Ya (Official)' },
+  { id: 5, name: 'Balikpapan Combat Hub', city: 'Balikpapan', address: 'Jl. Jenderal Sudirman No. 52, Balikpapan', is_neutral: 'Ya (Official)' },
+  { id: 6, name: 'Borneo Octagon Arena', city: 'Samarinda', address: 'Jl. Pahlawan No. 18, Samarinda', is_neutral: 'Ya (Official)' },
+  { id: 7, name: 'Medan Striker Gym', city: 'Medan', address: 'Jl. Imam Bonjol No. 33, Medan', is_neutral: 'Ya (Official)' },
+  { id: 8, name: 'Palembang Martial Arena', city: 'Palembang', address: 'Jl. POM IX No. 12, Palembang', is_neutral: 'Ya (Official)' },
+  { id: 9, name: 'Padang Combat Club', city: 'Padang', address: 'Jl. Khatib Sulaiman No. 27, Padang', is_neutral: 'Ya (Official)' },
+  { id: 10, name: 'Riau Fight Center', city: 'Pekanbaru', address: 'Jl. Jend. Sudirman No. 140, Pekanbaru', is_neutral: 'Ya (Official)' },
+  { id: 11, name: 'Batam Island MMA Arena', city: 'Batam', address: 'Jl. Engku Putri No. 9, Batam Centre, Batam', is_neutral: 'Ya (Official)' },
+  { id: 12, name: 'Lampung Warrior Gym', city: 'Bandar Lampung', address: 'Jl. Radin Intan No. 76, Bandar Lampung', is_neutral: 'Ya (Official)' },
+  { id: 13, name: 'Mataram Jogja Combat', city: 'Yogyakarta', address: 'Jl. Magelang KM 5, Yogyakarta', is_neutral: 'Ya (Official)' },
+  { id: 14, name: 'Semarang Iron Ring', city: 'Semarang', address: 'Jl. Pemuda No. 112, Semarang', is_neutral: 'Ya (Official)' },
+  { id: 15, name: 'Arema Fight Camp', city: 'Malang', address: 'Jl. Soekarno-Hatta No. 40, Malang', is_neutral: 'Ya (Official)' },
+  { id: 16, name: 'Dewata Fight Arena', city: 'Denpasar', address: 'Jl. Teuku Umar No. 88, Denpasar', is_neutral: 'Ya (Official)' },
+  { id: 17, name: 'Lombok Combat Hall', city: 'Mataram', address: 'Jl. Pejanggik No. 21, Mataram', is_neutral: 'Ya (Official)' },
+  { id: 18, name: 'Banua Fighter Arena', city: 'Banjarmasin', address: 'Jl. A. Yani KM 3,5, Banjarmasin', is_neutral: 'Ya (Official)' },
+  { id: 19, name: 'Khatulistiwa MMA Gym', city: 'Pontianak', address: 'Jl. Ahmad Yani No. 65, Pontianak', is_neutral: 'Ya (Official)' },
+  { id: 20, name: 'Celebes Octagon Center', city: 'Makassar', address: 'Jl. Pettarani No. 90, Makassar', is_neutral: 'Ya (Official)' },
+  { id: 21, name: 'Kawanua Combat Arena', city: 'Manado', address: 'Jl. Sam Ratulangi No. 54, Manado', is_neutral: 'Ya (Official)' },
+  { id: 22, name: 'Pattimura Fight Hall', city: 'Ambon', address: 'Jl. Sultan Babullah No. 15, Ambon', is_neutral: 'Ya (Official)' },
+  { id: 23, name: 'Cenderawasih Combat Gym', city: 'Jayapura', address: 'Jl. Percetakan Negara No. 30, Jayapura', is_neutral: 'Ya (Official)' },
 ]);
 
 const classColumns = [
@@ -174,11 +203,7 @@ async function addLocation() {
         <div class="field">
           <label>Kota</label>
           <select v-model="newLocation.city">
-            <option value="Bandung">Bandung</option>
-            <option value="Jakarta">Jakarta</option>
-            <option value="Surabaya">Surabaya</option>
-            <option value="Medan">Medan</option>
-            <option value="Semarang">Semarang</option>
+            <option v-for="city in cities" :key="city" :value="city">{{ city }}</option>
           </select>
         </div>
         <div class="field">
