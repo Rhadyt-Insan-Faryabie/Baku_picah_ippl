@@ -2,26 +2,46 @@
 <resources>
     <!-- Kota (dropdown) untuk profil petarung. -->
     <string-array name="bp_cities">
-        <item>Jakarta</item>
-        <item>Bandung</item>
-        <item>Surabaya</item>
+        <item>Banda Aceh</item>
         <item>Medan</item>
-        <item>Yogyakarta</item>
-        <item>Semarang</item>
-        <item>Makassar</item>
-        <item>Palembang</item>
-        <item>Denpasar</item>
-        <item>Bekasi</item>
-        <item>Tangerang</item>
-        <item>Depok</item>
-        <item>Bogor</item>
-        <item>Malang</item>
         <item>Padang</item>
         <item>Pekanbaru</item>
-        <item>Balikpapan</item>
-        <item>Banjarmasin</item>
+        <item>Batam</item>
+        <item>Jambi</item>
+        <item>Palembang</item>
+        <item>Bengkulu</item>
+        <item>Bandar Lampung</item>
+        <item>Pangkalpinang</item>
+        <item>Jakarta</item>
+        <item>Bogor</item>
+        <item>Depok</item>
+        <item>Tangerang</item>
+        <item>Bekasi</item>
+        <item>Bandung</item>
+        <item>Cirebon</item>
+        <item>Semarang</item>
+        <item>Solo</item>
+        <item>Yogyakarta</item>
+        <item>Surabaya</item>
+        <item>Malang</item>
+        <item>Denpasar</item>
+        <item>Mataram</item>
+        <item>Kupang</item>
         <item>Pontianak</item>
+        <item>Palangkaraya</item>
+        <item>Banjarmasin</item>
+        <item>Balikpapan</item>
+        <item>Samarinda</item>
+        <item>Tarakan</item>
+        <item>Makassar</item>
+        <item>Palu</item>
+        <item>Kendari</item>
         <item>Manado</item>
+        <item>Gorontalo</item>
+        <item>Ambon</item>
+        <item>Ternate</item>
+        <item>Sorong</item>
+        <item>Jayapura</item>
     </string-array>
 
     <string-array name="bp_stances">

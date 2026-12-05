@@ -50,7 +50,7 @@ class BlackBoxTestCase(unittest.TestCase):
         data = res.json()
         self.assertIsInstance(data, list)
         if data:
-            self.assertIn("match_score", data[0])
+            self.assertIn("score", data[0])
             self.assertIn("reasons", data[0])
 
     def test_tc_bout_01_propose_neutral_bout(self):

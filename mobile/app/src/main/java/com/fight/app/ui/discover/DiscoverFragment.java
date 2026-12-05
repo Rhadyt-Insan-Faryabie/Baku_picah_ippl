@@ -1,5 +1,6 @@
 package com.fight.app.ui.discover;
 
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Color;
@@ -9,9 +10,12 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -76,6 +80,7 @@ public class DiscoverFragment extends Fragment {
     private final List<OpponentCard> queue = new ArrayList<>();
     private boolean isLoading = false;
     private boolean sameWeightClassOnly = false;
+    private String selectedCity = "";
 
     @Nullable
     @Override
@@ -136,9 +141,64 @@ public class DiscoverFragment extends Fragment {
             loadRecommendations();
         });
 
-        btnFilter.setOnClickListener(v -> {
-            chipFilterSameClass.setChecked(!chipFilterSameClass.isChecked());
-        });
+        btnFilter.setOnClickListener(v -> showFilterDialog());
+    }
+
+    private void showFilterDialog() {
+        if (!isAdded()) return;
+        float d = getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(requireContext());
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding((int) (20 * d), (int) (16 * d), (int) (20 * d), (int) (8 * d));
+
+        List<String> cityItems = new ArrayList<>();
+        cityItems.add("Semua Kota (Seluruh Indonesia)");
+        String[] allCities = getResources().getStringArray(R.array.bp_cities);
+        for (String c : allCities) cityItems.add(c);
+
+        Spinner spFilterCity = new Spinner(requireContext());
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(), R.layout.item_spinner_dark, cityItems);
+        adapter.setDropDownViewResource(R.layout.item_spinner_dark);
+        spFilterCity.setPopupBackgroundResource(R.color.bp_surface);
+        spFilterCity.setAdapter(adapter);
+        if (!selectedCity.isEmpty()) {
+            int idx = cityItems.indexOf(selectedCity);
+            if (idx >= 0) spFilterCity.setSelection(idx);
+        }
+        box.addView(spFilterCity);
+
+        CheckBox cbSameClass = new CheckBox(requireContext());
+        cbSameClass.setText("Hanya kelas berat yang sama");
+        cbSameClass.setChecked(sameWeightClassOnly);
+        cbSameClass.setPadding(0, (int) (12 * d), 0, 0);
+        box.addView(cbSameClass);
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Filter Pencarian Lawan")
+                .setView(box)
+                .setPositiveButton("Terapkan", (dialog, which) -> {
+                    int pos = spFilterCity.getSelectedItemPosition();
+                    selectedCity = pos > 0 ? cityItems.get(pos) : "";
+                    sameWeightClassOnly = cbSameClass.isChecked();
+                    chipFilterSameClass.setChecked(sameWeightClassOnly);
+                    if (tvDiscoveryLocation != null) {
+                        tvDiscoveryLocation.setText(selectedCity.isEmpty()
+                                ? "Seluruh Indonesia"
+                                : selectedCity + " · Sekitar");
+                    }
+                    loadRecommendations();
+                })
+                .setNeutralButton("Reset", (dialog, which) -> {
+                    selectedCity = "";
+                    sameWeightClassOnly = false;
+                    chipFilterSameClass.setChecked(false);
+                    if (tvDiscoveryLocation != null) {
+                        tvDiscoveryLocation.setText("Seluruh Indonesia");
+                    }
+                    loadRecommendations();
+                })
+                .setNegativeButton("Batal", null)
+                .show();
     }
 
     private void loadRecommendations() {
@@ -150,7 +210,7 @@ public class DiscoverFragment extends Fragment {
         }
 
         setLoadingState(true);
-        MatchApi.getRecommendations(token, sameWeightClassOnly, 20, new ApiCallback<List<OpponentCard>>() {
+        MatchApi.getRecommendations(token, sameWeightClassOnly, selectedCity, 20, new ApiCallback<List<OpponentCard>>() {
             @Override
             public void onSuccess(List<OpponentCard> data) {
                 if (!isAdded()) return;
