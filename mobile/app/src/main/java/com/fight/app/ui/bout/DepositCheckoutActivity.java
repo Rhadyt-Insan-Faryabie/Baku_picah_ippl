@@ -89,6 +89,15 @@ public class DepositCheckoutActivity extends AppCompatActivity {
         tvVaNumber = findViewById(R.id.tvVaNumber);
         MaterialButton btnCopyVa = findViewById(R.id.btnCopyVa);
 
+        TextView tvRefundTarget = findViewById(R.id.tvRefundTarget);
+        if (tvRefundTarget != null) {
+            String pMethod = SessionManager.getPayoutMethod(this);
+            String pAcc = SessionManager.getPayoutAccount(this);
+            if (!TextUtils.isEmpty(pAcc)) {
+                tvRefundTarget.setText("Auto-Refund Rp50.000 otomatis ke: " + pMethod + " · " + pAcc + " saat laga selesai/batal.");
+            }
+        }
+
         btnPay = findViewById(R.id.btnPay);
         if (btnPay != null) {
             btnPay.setText("Bayar Otomatis Sekarang (Midtrans QRIS)");
@@ -135,7 +144,7 @@ public class DepositCheckoutActivity extends AppCompatActivity {
         if (btnPay != null && !isProcessingOrFinished) {
             btnPay.setText(isQris
                     ? "Bayar Otomatis Sekarang (Midtrans QRIS)"
-                    : "Konfirmasi Pembayaran VA · Rp160.000");
+                    : "Konfirmasi Pembayaran VA · Rp55.000");
         }
 
         if (!isQris) {
@@ -176,7 +185,7 @@ public class DepositCheckoutActivity extends AppCompatActivity {
         Map<String, Object> body = new HashMap<>();
         body.put("bout_id", boutId);
         body.put("bank", bank);
-        body.put("amount", 160000);
+        body.put("amount", 55000);
 
         ApiClient.post("/payment/charge-va", body, token, VaChargeResponse.class, new ApiCallback<VaChargeResponse>() {
             @Override
@@ -284,7 +293,7 @@ public class DepositCheckoutActivity extends AppCompatActivity {
         }
 
         if (TextUtils.isEmpty(token)) {
-            Toast.makeText(this, "Pembayaran via " + channelLabel + " berhasil! Deposit Rp160.000 terkunci di Escrow.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Pembayaran via " + channelLabel + " berhasil! Deposit Rp55.000 terkunci di Escrow.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -293,7 +302,7 @@ public class DepositCheckoutActivity extends AppCompatActivity {
             @Override
             public void onSuccess(BoutItem data) {
                 Toast.makeText(DepositCheckoutActivity.this,
-                        "Pembayaran " + channelLabel + " berhasil!\nDeposit Rp160.000 terkunci di rekening Escrow.",
+                        "Pembayaran " + channelLabel + " berhasil!\nDeposit Rp55.000 terkunci di rekening Escrow.",
                         Toast.LENGTH_LONG).show();
                 finish();
             }

@@ -3,6 +3,7 @@ package com.fight.app.ui.bouts;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,15 +18,25 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.fight.app.R;
+import com.fight.app.data.SessionManager;
+import com.fight.app.data.api.ApiCallback;
+import com.fight.app.data.api.BoutApi;
+import com.fight.app.data.model.BoutItem;
+import com.fight.app.data.model.Fighter;
 import com.fight.app.ui.bout.BoutTrackerActivity;
+import com.fight.app.ui.bout.DepositCheckoutActivity;
 import com.fight.app.ui.bout.SubmitResultActivity;
 import com.fight.app.ui.chat.ChatActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 /**
  * Bout management & confirmed match hub matching Figma 3:1029 and 3:935.
- * Displays official status, rules, gym venue, escrow guarantee, and quick action links.
+ * Loads real bouts from the backend API and surfaces primary actions directly on screen.
  */
 public class BoutsFragment extends Fragment {
 
@@ -36,10 +47,27 @@ public class BoutsFragment extends Fragment {
     private LinearLayout containerUpcoming;
     private LinearLayout containerCompleted;
 
+    private MaterialTextView tvBoutEyebrow;
+    private MaterialTextView tvBoutStatusBadge;
+    private MaterialTextView tvBoutSubtitle;
+    private MaterialTextView tvBoutScheduleDate;
+    private MaterialTextView tvBoutScheduleTime;
+    private MaterialTextView tvBoutOpponentName;
+    private MaterialTextView tvBoutOpponentMeta;
+    private MaterialTextView tvBoutWeights;
+    private MaterialTextView tvBoutWeightClass;
+    private MaterialTextView tvBoutVenueName;
+    private MaterialTextView tvBoutVenueAddress;
+    private MaterialTextView tvBoutEscrowStatus;
+
+    private MaterialButton btnPayDeposit;
     private MaterialButton btnViewGymRoute;
     private MaterialButton btnTrackBout;
     private MaterialButton btnChatOpponent;
     private MaterialButton btnSubmitResult;
+
+    private BoutItem activeBout;
+    private int myUserId = 0;
 
     @Nullable
     @Override
@@ -54,8 +82,17 @@ public class BoutsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        myUserId = SessionManager.getUserId(requireContext());
+
         initViews(view);
         setupListeners();
+        loadBouts();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadBouts();
     }
 
     private void initViews(View view) {
@@ -66,6 +103,20 @@ public class BoutsFragment extends Fragment {
         containerUpcoming = view.findViewById(R.id.containerUpcoming);
         containerCompleted = view.findViewById(R.id.containerCompleted);
 
+        tvBoutEyebrow = view.findViewById(R.id.tvBoutEyebrow);
+        tvBoutStatusBadge = view.findViewById(R.id.tvBoutStatusBadge);
+        tvBoutSubtitle = view.findViewById(R.id.tvBoutSubtitle);
+        tvBoutScheduleDate = view.findViewById(R.id.tvBoutScheduleDate);
+        tvBoutScheduleTime = view.findViewById(R.id.tvBoutScheduleTime);
+        tvBoutOpponentName = view.findViewById(R.id.tvBoutOpponentName);
+        tvBoutOpponentMeta = view.findViewById(R.id.tvBoutOpponentMeta);
+        tvBoutWeights = view.findViewById(R.id.tvBoutWeights);
+        tvBoutWeightClass = view.findViewById(R.id.tvBoutWeightClass);
+        tvBoutVenueName = view.findViewById(R.id.tvBoutVenueName);
+        tvBoutVenueAddress = view.findViewById(R.id.tvBoutVenueAddress);
+        tvBoutEscrowStatus = view.findViewById(R.id.tvBoutEscrowStatus);
+
+        btnPayDeposit = view.findViewById(R.id.btnPayDeposit);
         btnViewGymRoute = view.findViewById(R.id.btnViewGymRoute);
         btnTrackBout = view.findViewById(R.id.btnTrackBout);
         btnChatOpponent = view.findViewById(R.id.btnChatOpponent);
@@ -76,31 +127,232 @@ public class BoutsFragment extends Fragment {
         tabUpcoming.setOnClickListener(v -> switchTab(true));
         tabCompleted.setOnClickListener(v -> switchTab(false));
 
+        btnPayDeposit.setOnClickListener(v -> handlePrimaryBoutAction());
+
         btnViewGymRoute.setOnClickListener(v -> {
+            String query = activeBout != null && !TextUtils.isEmpty(activeBout.venueName)
+                    ? activeBout.venueName + " " + (activeBout.location != null ? activeBout.location : "")
+                    : "Garuda Boxing Bandung";
             try {
-                Uri gmmIntentUri = Uri.parse("geo:0,0?q=Garuda+Boxing+Bandung");
+                Uri gmmIntentUri = Uri.parse("geo:0,0?q=" + Uri.encode(query));
                 Intent mapIntent = new Intent(Intent.ACTION_VIEW, gmmIntentUri);
                 mapIntent.setPackage("com.google.android.apps.maps");
                 startActivity(mapIntent);
             } catch (Exception e) {
-                Toast.makeText(requireContext(), "Membuka peta lokasi sasana...", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), "Membuka peta lokasi: " + query, Toast.LENGTH_SHORT).show();
             }
         });
 
-        btnTrackBout.setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), BoutTrackerActivity.class)));
-
-        btnChatOpponent.setOnClickListener(v -> {
-            Intent intent = new Intent(requireContext(), ChatActivity.class);
-            intent.putExtra("opponent_name", "Ardi “The Hammer”");
-            intent.putExtra("opponent_username", "ardi_hammer");
+        btnTrackBout.setOnClickListener(v -> {
+            Intent intent = new Intent(requireContext(), BoutTrackerActivity.class);
+            if (activeBout != null) intent.putExtra("bout_id", activeBout.id);
             startActivity(intent);
         });
 
-        btnSubmitResult.setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), SubmitResultActivity.class)));
+        btnChatOpponent.setOnClickListener(v -> {
+            Intent intent = new Intent(requireContext(), ChatActivity.class);
+            if (activeBout != null) {
+                Fighter other = getOtherFighter(activeBout);
+                if (other != null) {
+                    intent.putExtra("opponent_id", other.id);
+                    intent.putExtra("opponent_name", other.displayName());
+                    intent.putExtra("opponent_username", other.username);
+                }
+            }
+            startActivity(intent);
+        });
+
+        btnSubmitResult.setOnClickListener(v -> {
+            Intent intent = new Intent(requireContext(), SubmitResultActivity.class);
+            if (activeBout != null) intent.putExtra("bout_id", activeBout.id);
+            startActivity(intent);
+        });
 
         btnBoutMore.setOnClickListener(this::showOptionsMenu);
+    }
+
+    private void loadBouts() {
+        String token = SessionManager.getToken(requireContext());
+        if (TextUtils.isEmpty(token)) return;
+
+        BoutApi.listBouts(token, null, new ApiCallback<List<BoutItem>>() {
+            @Override
+            public void onSuccess(List<BoutItem> data) {
+                if (!isAdded() || data == null) return;
+                List<BoutItem> active = new ArrayList<>();
+                List<BoutItem> history = new ArrayList<>();
+                for (BoutItem b : data) {
+                    String st = b.status != null ? b.status.toLowerCase(Locale.ROOT) : "";
+                    if ("completed".equals(st) || "cancelled".equals(st) || "rejected".equals(st)) {
+                        history.add(b);
+                    } else {
+                        active.add(b);
+                    }
+                }
+
+                tabUpcoming.setText("Laga Aktif " + active.size());
+                tabCompleted.setText("Riwayat Selesai " + history.size());
+
+                if (!active.isEmpty()) {
+                    // Prioritaskan bout yang butuh tindakan bayar/terima lebih dulu
+                    BoutItem chosen = active.get(0);
+                    for (BoutItem b : active) {
+                        if ("accepted".equalsIgnoreCase(b.status) && !hasCurrentUserPaid(b)) {
+                            chosen = b;
+                            break;
+                        }
+                    }
+                    activeBout = chosen;
+                    bindBoutToUi(chosen);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // Pertahankan state UI terakhir jika offline
+            }
+        });
+    }
+
+    private Fighter getOtherFighter(BoutItem b) {
+        if (myUserId > 0 && b.challengerId == myUserId) {
+            return b.opponent;
+        }
+        return b.challenger != null ? b.challenger : b.opponent;
+    }
+
+    private boolean hasCurrentUserPaid(BoutItem b) {
+        if (myUserId > 0 && b.opponentId == myUserId) {
+            return b.opponentDepositPaid;
+        }
+        return b.challengerDepositPaid;
+    }
+
+    private boolean needsOpponentAccept(BoutItem b) {
+        return myUserId > 0 && b.opponentId == myUserId
+                && "pending".equalsIgnoreCase(b.status) && !b.opponentAccepted;
+    }
+
+    private void bindBoutToUi(BoutItem b) {
+        if (tvBoutEyebrow != null) {
+            tvBoutEyebrow.setText(String.format(Locale.getDefault(), "BOUT #%d · PERJALANAN RESMI", b.id));
+        }
+
+        String st = b.status != null ? b.status.toUpperCase(Locale.ROOT) : "PENDING";
+        if (tvBoutStatusBadge != null) {
+            if ("ACCEPTED".equals(st)) tvBoutStatusBadge.setText("SIAP DEPOSIT");
+            else if ("AWAITING_ADMIN".equals(st)) tvBoutStatusBadge.setText("MENUNGGU ADMIN");
+            else if ("APPROVED".equals(st)) tvBoutStatusBadge.setText("TERVERIFIKASI");
+            else tvBoutStatusBadge.setText(st);
+        }
+
+        boolean userPaid = hasCurrentUserPaid(b);
+        boolean partnerPaid = (myUserId > 0 && b.opponentId == myUserId)
+                ? b.challengerDepositPaid : b.opponentDepositPaid;
+
+        if (tvBoutSubtitle != null) {
+            tvBoutSubtitle.setText(userPaid ? "Deposit kamu sudah lunas" : "Menunggu pembayaran deposit");
+        }
+
+        if (tvBoutScheduleDate != null) {
+            String sched = !TextUtils.isEmpty(b.scheduledAt) ? b.scheduledAt : "JADWAL AKTIF";
+            if (sched.length() >= 10 && sched.contains("-")) {
+                tvBoutScheduleDate.setText(sched.substring(0, 10));
+            } else {
+                tvBoutScheduleDate.setText(sched);
+            }
+        }
+        if (tvBoutScheduleTime != null) {
+            tvBoutScheduleTime.setText(!TextUtils.isEmpty(b.notes) ? b.notes : "Aturan Resmi MMA · 3×2 Menit");
+        }
+
+        Fighter other = getOtherFighter(b);
+        if (other != null) {
+            if (tvBoutOpponentName != null) tvBoutOpponentName.setText(other.displayName());
+            if (tvBoutOpponentMeta != null) {
+                tvBoutOpponentMeta.setText(String.format(Locale.getDefault(),
+                        "%s · %.1f kg · %s",
+                        !TextUtils.isEmpty(b.rules) ? b.rules : "MMA",
+                        other.weightKg,
+                        !TextUtils.isEmpty(other.city) ? other.city : "-"));
+            }
+            if (tvBoutWeights != null) {
+                Fighter me = (myUserId > 0 && b.opponentId == myUserId) ? b.opponent : b.challenger;
+                String myW = me != null ? String.format(Locale.getDefault(), "%.1f kg", me.weightKg) : "-";
+                String oppW = String.format(Locale.getDefault(), "%.1f kg", other.weightKg);
+                tvBoutWeights.setText(myW + " / " + oppW);
+            }
+        }
+
+        if (tvBoutWeightClass != null && !TextUtils.isEmpty(b.weightClass)) {
+            tvBoutWeightClass.setText(b.weightClass);
+        }
+
+        if (tvBoutVenueName != null) {
+            tvBoutVenueName.setText(!TextUtils.isEmpty(b.venueName)
+                    ? b.venueName.toUpperCase(Locale.ROOT)
+                    : "ARENA NETRAL");
+        }
+        if (tvBoutVenueAddress != null) {
+            tvBoutVenueAddress.setText(!TextUtils.isEmpty(b.location)
+                    ? b.location
+                    : "Lokasi titik tengah terverifikasi");
+        }
+
+        if (tvBoutEscrowStatus != null) {
+            int paidCount = (userPaid ? 1 : 0) + (partnerPaid ? 1 : 0);
+            int totalHeld = paidCount * (b.depositAmount > 0 ? b.depositAmount : 50000);
+            tvBoutEscrowStatus.setText(String.format(Locale.getDefault(),
+                    "%d/2 deposit terverifikasi · Rp%,d ditahan aman", paidCount, totalHeld));
+        }
+
+        if (btnPayDeposit != null) {
+            if (needsOpponentAccept(b)) {
+                btnPayDeposit.setVisibility(View.VISIBLE);
+                btnPayDeposit.setText("Terima Tantangan Laga");
+            } else if (!userPaid) {
+                btnPayDeposit.setVisibility(View.VISIBLE);
+                btnPayDeposit.setText("Bayar Deposit Escrow (Rp55.000)");
+            } else {
+                btnPayDeposit.setVisibility(View.GONE);
+            }
+        }
+
+        if (btnSubmitResult != null) {
+            btnSubmitResult.setVisibility("APPROVED".equalsIgnoreCase(st) ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void handlePrimaryBoutAction() {
+        if (activeBout == null) {
+            startActivity(new Intent(requireContext(), DepositCheckoutActivity.class));
+            return;
+        }
+        if (needsOpponentAccept(activeBout)) {
+            String token = SessionManager.getToken(requireContext());
+            btnPayDeposit.setEnabled(false);
+            BoutApi.acceptBout(token, activeBout.id, "Siap bertanding", new ApiCallback<BoutItem>() {
+                @Override
+                public void onSuccess(BoutItem data) {
+                    if (!isAdded()) return;
+                    btnPayDeposit.setEnabled(true);
+                    Toast.makeText(requireContext(), "Tantangan diterima! Silakan bayar deposit.", Toast.LENGTH_SHORT).show();
+                    loadBouts();
+                }
+
+                @Override
+                public void onError(String message) {
+                    if (!isAdded()) return;
+                    btnPayDeposit.setEnabled(true);
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                }
+            });
+            return;
+        }
+
+        Intent intent = new Intent(requireContext(), DepositCheckoutActivity.class);
+        intent.putExtra("bout_id", activeBout.id);
+        startActivity(intent);
     }
 
     private void switchTab(boolean showUpcoming) {
@@ -119,19 +371,11 @@ public class BoutsFragment extends Fragment {
 
     private void showOptionsMenu(View anchor) {
         PopupMenu popup = new PopupMenu(requireContext(), anchor);
-        popup.getMenu().add(0, 1, 0, "Bayar Deposit Escrow (Rp150.000)");
-        popup.getMenu().add(0, 2, 1, "Kirim Hasil Pertandingan");
-        popup.getMenu().add(0, 3, 2, "Ketentuan Escrow & Jaminan");
-        popup.getMenu().add(0, 4, 3, "Hubungi Layanan Bantuan Admin");
+        popup.getMenu().add(0, 1, 0, "Ketentuan Escrow & Jaminan");
+        popup.getMenu().add(0, 2, 1, "Hubungi Layanan Bantuan Admin");
 
         popup.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1) {
-                startActivity(new Intent(requireContext(), com.fight.app.ui.bout.DepositCheckoutActivity.class));
-            } else if (item.getItemId() == 2) {
-                startActivity(new Intent(requireContext(), com.fight.app.ui.bout.SubmitResultActivity.class));
-            } else {
-                Toast.makeText(requireContext(), "Fitur " + item.getTitle() + " aktif.", Toast.LENGTH_SHORT).show();
-            }
+            Toast.makeText(requireContext(), "Fitur " + item.getTitle() + " aktif.", Toast.LENGTH_SHORT).show();
             return true;
         });
         popup.show();

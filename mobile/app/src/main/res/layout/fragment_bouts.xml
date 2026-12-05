@@ -25,10 +25,11 @@
             android:orientation="vertical">
 
             <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/tvBoutEyebrow"
                 style="@style/TextAppearance.BP.Login.Label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="BP-2410-018 · PERJALANAN RESMI"
+                android:text="PERJALANAN RESMI"
                 android:textColor="@color/bp_login_accent"
                 android:textSize="11sp"
                 app:fontFamily="@font/inter_bold" />
@@ -143,6 +144,7 @@
                             android:paddingBottom="5dp">
 
                             <com.google.android.material.textview.MaterialTextView
+                                android:id="@+id/tvBoutStatusBadge"
                                 style="@style/TextAppearance.BP.Login.Label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -153,17 +155,19 @@
                         </LinearLayout>
 
                         <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/tvBoutSubtitle"
                             style="@style/TextAppearance.BP.Login.Small"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:text="Admin: Nadia Aulia"
+                            android:text="Verifikasi Sistem"
                             android:textSize="11sp" />
                     </LinearLayout>
 
                     <!-- Big Date & Time -->
                     <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tvBoutScheduleDate"
                         style="@style/TextAppearance.BP.Login.Display"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -173,11 +177,12 @@
                         app:lineHeight="38sp" />
 
                     <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tvBoutScheduleTime"
                         style="@style/TextAppearance.BP.Login.Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Sabtu · 16.00 WIB · Datang 15.30"
+                        android:text="Jadwal Pertandingan"
                         app:fontFamily="@font/inter_semibold" />
 
                     <!-- Opponent Row -->
@@ -209,19 +214,21 @@
                             android:orientation="vertical">
 
                             <com.google.android.material.textview.MaterialTextView
+                                android:id="@+id/tvBoutOpponentName"
                                 style="@style/TextAppearance.BP.Login.Body"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Ardi “The Hammer”"
+                                android:text="Lawan Tanding"
                                 android:textSize="14sp"
                                 app:fontFamily="@font/inter_semibold" />
 
                             <com.google.android.material.textview.MaterialTextView
+                                android:id="@+id/tvBoutOpponentMeta"
                                 style="@style/TextAppearance.BP.Login.Small"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Boxing · 64,5 kg · Bandung"
+                                android:text="MMA · Bandung"
                                 android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -248,10 +255,11 @@
                             android:text="Kamu / lawan" />
 
                         <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/tvBoutWeights"
                             style="@style/TextAppearance.BP.Login.Body"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="64,0 kg / 64,5 kg"
+                            android:text="- / -"
                             app:fontFamily="@font/inter_semibold" />
                     </LinearLayout>
 
@@ -267,32 +275,35 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Target timbang" />
+                            android:text="Kelas Tanding" />
 
                         <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/tvBoutWeightClass"
                             style="@style/TextAppearance.BP.Login.Body"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Maks. 65,0 kg"
+                            android:text="Lightweight"
                             app:fontFamily="@font/inter_semibold" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <!-- Venue Info (Figma 3:1063) -->
                 <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/tvBoutVenueName"
                     style="@style/TextAppearance.BP.Login.Title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
-                    android:text="GARUDA BOXING BANDUNG"
+                    android:text="ARENA NETRAL"
                     android:textSize="22sp" />
 
                 <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/tvBoutVenueAddress"
                     style="@style/TextAppearance.BP.Login.Small"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Jl. Soekarno-Hatta 218, Bandung\nCoach Dimas Putra · Pelatih pendamping"
+                    android:text="Lokasi tanding netral"
                     android:textSize="12sp"
                     app:lineHeight="18sp" />
 
@@ -420,22 +431,32 @@
                         app:srcCompat="@drawable/bp_welcome_shield" />
 
                     <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tvBoutEscrowStatus"
                         style="@style/TextAppearance.BP.Login.Body"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="2 deposit terverifikasi · Rp300.000 ditahan aman"
+                        android:text="Menunggu verifikasi deposit escrow"
                         android:textColor="#B8D8BC"
                         android:textSize="12sp"
                         app:fontFamily="@font/inter_semibold" />
                 </LinearLayout>
 
-                <!-- Action 1: Open Tracker -->
+                <!-- Primary Action: Bayar Deposit / Terima Tantangan (Langsung Terlihat) -->
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTrackBout"
+                    android:id="@+id/btnPayDeposit"
                     style="@style/Widget.BP.Login.Button"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="16dp"
+                    android:text="Bayar Deposit Escrow (Rp55.000)" />
+
+                <!-- Action 1: Open Tracker -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTrackBout"
+                    style="@style/Widget.BP.Login.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="10dp"
                     android:text="Lihat Alur Tracker Status Laga" />
 
                 <!-- Action 2: Chat Opponent -->
@@ -447,7 +468,7 @@
                     android:layout_marginTop="10dp"
                     android:text="Chat Lawan &amp; Koordinasi" />
 
-                <!-- Action 3: Submit Result -->
+                <!-- Action 3: Submit Result (Hanya tampil saat status APPROVED) -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSubmitResult"
                     style="@style/Widget.BP.Login.Button.Secondary"
@@ -456,6 +477,7 @@
                     android:layout_marginTop="10dp"
                     android:text="Kirim / Input Hasil Pertandingan"
                     android:textColor="@color/bp_login_accent"
+                    android:visibility="gone"
                     app:strokeColor="@color/bp_login_accent" />
             </LinearLayout>
 

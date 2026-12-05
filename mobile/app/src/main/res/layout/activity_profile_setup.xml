@@ -903,6 +903,54 @@
                         app:srcCompat="@drawable/bp_ic_pencil" />
                 </FrameLayout>
 
+                <!-- Rekening Bank / E-Wallet untuk Pembayaran & Auto-Refund -->
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TextAppearance.BP.Login.Label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:text="BANK / E-WALLET (PEMBAYARAN &amp; AUTO-REFUND)" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="130dp"
+                        android:layout_height="52dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bp_login_input">
+
+                        <Spinner
+                            android:id="@+id/spPayoutMethod"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bp_login_input">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etPayoutAccount"
+                            style="@style/TextAppearance.BP.Login.Body"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@android:color/transparent"
+                            android:hint="No. Rekening / HP E-Wallet"
+                            android:inputType="number"
+                            android:padding="14dp"
+                            android:singleLine="true"
+                            android:textColorHint="@color/bp_login_muted" />
+                    </FrameLayout>
+                </LinearLayout>
+
                 <!-- Checkbox Agreement -->
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/cbAgreement"

@@ -1,13 +1,27 @@
 """FIGHT Platform - Backend API entry point."""
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from app.api.routes import auth, bout, chat, fighter, master, match, payment, report
 from app.core.database import Base, engine
 
-# Ensure tables are created
+# Ensure tables and incremental columns exist
 try:
     Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        for ddl in (
+            "ALTER TABLE fighters ADD COLUMN payout_method VARCHAR(40) NULL",
+            "ALTER TABLE fighters ADD COLUMN payout_account VARCHAR(80) NULL",
+            "ALTER TABLE bouts ADD COLUMN escrow_refunded BOOLEAN NOT NULL DEFAULT 0",
+            "ALTER TABLE bouts ADD COLUMN no_show_fighter_id INT NULL",
+            "ALTER TABLE bouts ADD COLUMN refunded_at DATETIME NULL",
+            "ALTER TABLE bouts ADD COLUMN refund_notes TEXT NULL",
+        ):
+            try:
+                conn.execute(text(ddl))
+            except Exception:
+                pass
 except Exception:
     pass
 

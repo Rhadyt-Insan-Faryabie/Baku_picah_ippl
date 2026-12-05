@@ -13,6 +13,8 @@ public final class SessionManager {
     private static final String KEY_USER_ID = "user_id";
     private static final String KEY_USERNAME = "username";
     private static final String KEY_FULL_NAME = "full_name";
+    private static final String KEY_PAYOUT_METHOD = "payout_method";
+    private static final String KEY_PAYOUT_ACCOUNT = "payout_account";
 
     private SessionManager() {
     }
@@ -54,6 +56,21 @@ public final class SessionManager {
     public static boolean isLoggedIn(Context context) {
         String token = getToken(context);
         return token != null && !token.isEmpty();
+    }
+
+    public static void savePayout(Context context, String method, String account) {
+        prefs(context).edit()
+                .putString(KEY_PAYOUT_METHOD, method)
+                .putString(KEY_PAYOUT_ACCOUNT, account)
+                .apply();
+    }
+
+    public static String getPayoutMethod(Context context) {
+        return prefs(context).getString(KEY_PAYOUT_METHOD, "");
+    }
+
+    public static String getPayoutAccount(Context context) {
+        return prefs(context).getString(KEY_PAYOUT_ACCOUNT, "");
     }
 
     public static void clear(Context context) {

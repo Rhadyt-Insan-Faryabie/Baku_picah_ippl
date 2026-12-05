@@ -25,6 +25,10 @@ class Fighter(Base):
     # Background martial arts (e.g. ["Boxing", "BJJ"]). Rules are always MMA.
     martial_arts: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
 
+    # Rekening Bank / E-Wallet untuk pembayaran & auto-refund escrow
+    payout_method: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    payout_account: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
     wins: Mapped[int] = mapped_column(Integer, default=0)
     losses: Mapped[int] = mapped_column(Integer, default=0)
     draws: Mapped[int] = mapped_column(Integer, default=0)

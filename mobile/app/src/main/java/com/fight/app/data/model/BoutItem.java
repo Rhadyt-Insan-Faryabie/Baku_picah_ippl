@@ -46,6 +46,15 @@ public class BoutItem {
     @SerializedName("opponent_deposit_paid")
     public boolean opponentDepositPaid;
 
+    @SerializedName("escrow_refunded")
+    public boolean escrowRefunded;
+
+    @SerializedName("refunded_at")
+    public String refundedAt;
+
+    @SerializedName("refund_notes")
+    public String refundNotes;
+
     @SerializedName("winner_id")
     public Integer winnerId;
 

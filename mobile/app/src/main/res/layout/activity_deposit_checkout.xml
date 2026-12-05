@@ -110,7 +110,7 @@
                         style="@style/TextAppearance.BP.Login.Body"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Rp150.000"
+                        android:text="Rp50.000"
                         app:fontFamily="@font/inter_semibold" />
                 </LinearLayout>
 
@@ -132,7 +132,7 @@
                         style="@style/TextAppearance.BP.Login.Body"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Rp10.000"
+                        android:text="Rp5.000"
                         app:fontFamily="@font/inter_semibold" />
                 </LinearLayout>
 
@@ -162,10 +162,20 @@
                         style="@style/TextAppearance.BP.Login.Title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Rp160.000"
+                        android:text="Rp55.000"
                         android:textColor="@color/bp_login_accent"
                         android:textSize="22sp" />
                 </LinearLayout>
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/tvRefundTarget"
+                    style="@style/TextAppearance.BP.Login.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Auto-Refund Rp50.000 otomatis ke Rekening/E-Wallet profil jika laga selesai/batal."
+                    android:textColor="#B8D8BC"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <!-- Metode Pembayaran Selector: QRIS vs Virtual Account -->

@@ -30,6 +30,12 @@ public class Fighter {
     @SerializedName("martial_arts")
     public List<String> martialArts;
 
+    @SerializedName("payout_method")
+    public String payoutMethod;
+
+    @SerializedName("payout_account")
+    public String payoutAccount;
+
     public int wins;
     public int losses;
     public int draws;

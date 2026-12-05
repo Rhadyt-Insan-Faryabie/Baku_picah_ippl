@@ -21,18 +21,31 @@ public class UpdateProfileRequest {
     @SerializedName("martial_arts")
     public final List<String> martialArts;
 
+    @SerializedName("payout_method")
+    public final String payoutMethod;
+
+    @SerializedName("payout_account")
+    public final String payoutAccount;
+
     public final Integer wins;
     public final Integer losses;
     public final Integer draws;
 
     public UpdateProfileRequest(String fullName, String city, Double weightKg,
                                 Double heightCm, List<String> martialArts) {
-        this(fullName, city, weightKg, heightCm, martialArts, null, null, null);
+        this(fullName, city, weightKg, heightCm, martialArts, null, null, null, null, null);
     }
 
     public UpdateProfileRequest(String fullName, String city, Double weightKg,
                                 Double heightCm, List<String> martialArts,
                                 Integer wins, Integer losses, Integer draws) {
+        this(fullName, city, weightKg, heightCm, martialArts, wins, losses, draws, null, null);
+    }
+
+    public UpdateProfileRequest(String fullName, String city, Double weightKg,
+                                Double heightCm, List<String> martialArts,
+                                Integer wins, Integer losses, Integer draws,
+                                String payoutMethod, String payoutAccount) {
         this.fullName = fullName;
         this.city = city;
         this.weightKg = weightKg;
@@ -41,5 +54,7 @@ public class UpdateProfileRequest {
         this.wins = wins;
         this.losses = losses;
         this.draws = draws;
+        this.payoutMethod = payoutMethod;
+        this.payoutAccount = payoutAccount;
     }
 }

@@ -201,6 +201,53 @@ def approve_bout(
     return _preload_fighters(db, bout)
 
 
+def _auto_refund_escrow(
+    db: Session,
+    bout: Bout,
+    reason: str,
+    no_show_fighter_id: int | None = None,
+) -> None:
+    """Otomatis mengembalikan dana jaminan (escrow) ke rekening/e-wallet petarung.
+
+    Jika `no_show_fighter_id` diisi (salah satu mangkir):
+    - Pihak mangkir hanya dikembalikan 50% (Rp25.000)
+    - Korban yang hadir mendapat 100% depositnya + 50% kompensasi (Rp75.000)
+    """
+    if bout.escrow_refunded:
+        return
+    if not bout.challenger_deposit_paid and not bout.opponent_deposit_paid:
+        return
+
+    base = bout.deposit_amount or 50000
+    challenger = db.get(Fighter, bout.challenger_id)
+    opponent = db.get(Fighter, bout.opponent_id)
+    targets = []
+
+    if no_show_fighter_id and no_show_fighter_id in (bout.challenger_id, bout.opponent_id):
+        bout.no_show_fighter_id = no_show_fighter_id
+        absent_amt = base // 2
+        comp_amt = base - absent_amt
+        for fighter, paid in ((challenger, bout.challenger_deposit_paid), (opponent, bout.opponent_deposit_paid)):
+            if not paid or not fighter:
+                continue
+            dest = f"{fighter.payout_method or 'Rekening/E-Wallet'} {fighter.payout_account or '(profil)'}".strip()
+            if fighter.id == no_show_fighter_id:
+                targets.append(f"{fighter.username} (No-Show 50%): Rp{absent_amt:,} -> {dest}".replace(",", "."))
+            else:
+                victim_amt = base + (comp_amt if (bout.challenger_deposit_paid and bout.opponent_deposit_paid) else 0)
+                targets.append(f"{fighter.username} (Korban Hadir): Rp{victim_amt:,} -> {dest}".replace(",", "."))
+    else:
+        for fighter, paid in ((challenger, bout.challenger_deposit_paid), (opponent, bout.opponent_deposit_paid)):
+            if not paid or not fighter:
+                continue
+            dest = f"{fighter.payout_method or 'Rekening/E-Wallet'} {fighter.payout_account or '(profil)'}".strip()
+            targets.append(f"{fighter.username}: Rp{base:,} -> {dest}".replace(",", "."))
+
+    bout.escrow_refunded = True
+    bout.refunded_at = datetime.utcnow()
+    bout.refund_notes = f"{reason} ({'; '.join(targets)})" if targets else reason
+
+
 @router.post("/{bout_id}/reject", response_model=BoutOut)
 def reject_bout(
     bout_id: int,
@@ -224,6 +271,12 @@ def reject_bout(
         bout.verified_by = current_user.id
         bout.verified_at = datetime.utcnow()
     bout.rejection_reason = payload.rejection_reason or "Dibatalkan oleh pengguna"
+    _auto_refund_escrow(
+        db,
+        bout,
+        "Auto-refund No-Show (50% / 150%)" if payload.no_show_fighter_id else "Auto-refund laga dibatalkan/ditolak",
+        no_show_fighter_id=payload.no_show_fighter_id,
+    )
     db.commit()
     db.refresh(bout)
     return _preload_fighters(db, bout)
@@ -251,6 +304,7 @@ def submit_bout_result(
     bout.result_round = payload.result_round
     bout.result_notes = payload.result_notes
     bout.status = COMPLETED
+    _auto_refund_escrow(db, bout, "Auto-refund laga selesai")
 
     # Simpan rating sportivitas jika ada
     if payload.sportsmanship_rating:

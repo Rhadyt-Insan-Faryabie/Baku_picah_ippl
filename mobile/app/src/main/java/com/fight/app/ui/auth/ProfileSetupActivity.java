@@ -89,6 +89,8 @@ public class ProfileSetupActivity extends AppCompatActivity {
     private TextInputEditText etGym;
     private TextInputEditText etCoach;
     private TextInputEditText etBio;
+    private Spinner spPayoutMethod;
+    private TextInputEditText etPayoutAccount;
     private MaterialCheckBox cbAgreement;
     private MaterialButton btnSaveProfile;
 
@@ -147,7 +149,17 @@ public class ProfileSetupActivity extends AppCompatActivity {
         etGym = findViewById(R.id.etGym);
         etCoach = findViewById(R.id.etCoach);
         etBio = findViewById(R.id.etBio);
+        spPayoutMethod = findViewById(R.id.spPayoutMethod);
+        etPayoutAccount = findViewById(R.id.etPayoutAccount);
         cbAgreement = findViewById(R.id.cbAgreement);
+
+        if (spPayoutMethod != null) {
+            String[] methods = {"DANA", "GoPay", "OVO", "BCA", "BNI", "BRI", "Mandiri"};
+            android.widget.ArrayAdapter<String> payoutAdapter = new android.widget.ArrayAdapter<>(
+                    this, android.R.layout.simple_spinner_item, methods);
+            payoutAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spPayoutMethod.setAdapter(payoutAdapter);
+        }
         btnSaveProfile = findViewById(R.id.btnSaveProfile);
 
         btnBack.setOnClickListener(v -> handleBack());
@@ -421,6 +433,13 @@ public class ProfileSetupActivity extends AppCompatActivity {
         int losses = parseInt(text(etLosses));
         int draws = parseInt(text(etDraws));
 
+        String payoutMethod = (spPayoutMethod != null && spPayoutMethod.getSelectedItem() != null)
+                ? spPayoutMethod.getSelectedItem().toString() : "DANA";
+        String payoutAccount = etPayoutAccount != null ? text(etPayoutAccount) : "";
+        if (!TextUtils.isEmpty(payoutAccount)) {
+            SessionManager.savePayout(this, payoutMethod, payoutAccount);
+        }
+
         UpdateProfileRequest body = new UpdateProfileRequest(
                 fullName,
                 city,
@@ -429,7 +448,9 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 selectedMartialArts,
                 wins,
                 losses,
-                draws
+                draws,
+                payoutMethod,
+                TextUtils.isEmpty(payoutAccount) ? null : payoutAccount
         );
 
         setLoading(true);

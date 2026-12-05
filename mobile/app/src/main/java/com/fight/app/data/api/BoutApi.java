@@ -45,7 +45,7 @@ public final class BoutApi {
 
     public static void payDeposit(String token, int boutId, ApiCallback<BoutItem> callback) {
         Map<String, Object> body = new HashMap<>();
-        body.put("amount", 150000);
+        body.put("amount", 50000);
         ApiClient.post("/bout/" + boutId + "/deposit", body, token, BoutItem.class, callback);
     }
 

@@ -7,42 +7,17 @@ const escrowsList = ref([...seed]);
 const filter = ref('Semua');
 const selectedReceipt = ref(null);
 
-const filters = ['Semua', 'Menunggu Verifikasi', 'Verified', 'Dicairkan'];
+const filters = ['Semua', 'Terkunci Otomatis (Escrow)', 'Auto-Refunded', 'Auto-Refund 50% (No-Show)', 'Auto-Refund 150% (Kompensasi)'];
 
 async function loadRealEscrows() {
   try {
-    const res = await api.get('/bout/');
+    const res = await api.get('/payment/escrow-ledger');
     if (res.data && res.data.length > 0) {
-      const dynamicEscrows = [];
-      res.data.forEach((b) => {
-        if (b.challenger_deposit_paid) {
-          dynamicEscrows.push({
-            id: `ESC-${b.id}01`,
-            boutId: `BT-${String(b.id).padStart(4, '0')}`,
-            fighterName: b.challenger?.full_name || b.challenger?.username || `Fighter #${b.challenger_id}`,
-            amount: `Rp${(b.deposit_amount || 150000).toLocaleString('id-ID')}`,
-            method: 'BCA Virtual Account / QRIS',
-            date: new Date(b.updated_at || b.created_at).toLocaleString('id-ID'),
-            status: b.status === 'completed' ? 'Dicairkan' : 'Verified',
-            receiptUrl: '/mock/receipt_rambo.jpg',
-          });
-        }
-        if (b.opponent_deposit_paid) {
-          dynamicEscrows.push({
-            id: `ESC-${b.id}02`,
-            boutId: `BT-${String(b.id).padStart(4, '0')}`,
-            fighterName: b.opponent?.full_name || b.opponent?.username || `Fighter #${b.opponent_id}`,
-            amount: `Rp${(b.deposit_amount || 150000).toLocaleString('id-ID')}`,
-            method: 'Mandiri Transfer / QRIS',
-            date: new Date(b.updated_at || b.created_at).toLocaleString('id-ID'),
-            status: b.status === 'completed' ? 'Dicairkan' : 'Verified',
-            receiptUrl: '/mock/receipt_dedi.jpg',
-          });
-        }
-      });
-      if (dynamicEscrows.length > 0) {
-        escrowsList.value = [...dynamicEscrows, ...seed];
-      }
+      escrowsList.value = res.data.map((item) => ({
+        ...item,
+        date: new Date(item.date).toLocaleString('id-ID'),
+        receiptUrl: '/mock/receipt_rambo.jpg',
+      }));
     }
   } catch (err) {
     console.warn('Menggunakan data mock escrow:', err.message);
@@ -78,13 +53,13 @@ function releaseDeposit(item) {
     <!-- Header (Figma 3:1905) -->
     <div class="escrow__header">
       <div>
-        <h1 class="escrow__title">Deposit & Escrow Ledger</h1>
+        <h1 class="escrow__title">Monitoring Escrow &amp; Auto-Refund</h1>
         <p class="escrow__subtitle muted">
-          Pengawasan saldo rekening penampung bersama, verifikasi bukti transfer petarung, dan pencairan dana laga
+          Pembayaran deposit &amp; pengembalian dana Rp50.000 berjalan otomatis oleh sistem — admin hanya bertugas mengawasi
         </p>
       </div>
-      <button class="btn btn--secondary" @click="filter = 'Menunggu Verifikasi'">
-        ⚡ Cek Menunggu Verifikasi
+      <button class="btn btn--secondary" @click="loadRealEscrows()">
+        ⚡ Refresh Ledger Otomatis
       </button>
     </div>
 

@@ -36,9 +36,13 @@ class Bout(Base):
 
     # Escrow & Confirmation (FR-012, FR-013, FR-014)
     opponent_accepted: Mapped[bool] = mapped_column(Boolean, default=False)
-    deposit_amount: Mapped[int] = mapped_column(Integer, default=150000)
+    deposit_amount: Mapped[int] = mapped_column(Integer, default=50000)
     challenger_deposit_paid: Mapped[bool] = mapped_column(Boolean, default=False)
     opponent_deposit_paid: Mapped[bool] = mapped_column(Boolean, default=False)
+    escrow_refunded: Mapped[bool] = mapped_column(Boolean, default=False)
+    no_show_fighter_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    refund_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Verification (FR-019)
     verified_by: Mapped[int | None] = mapped_column(

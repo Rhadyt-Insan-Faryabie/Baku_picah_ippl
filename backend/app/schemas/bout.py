@@ -30,7 +30,7 @@ class BoutAccept(BaseModel):
 
 
 class BoutDeposit(BaseModel):
-    amount: int | None = 150000
+    amount: int | None = 50000
     payment_method: str | None = "Bank Transfer"
     proof_url: str | None = None
 
@@ -60,9 +60,13 @@ class BoutOut(BaseModel):
 
     # Escrow & Confirmation
     opponent_accepted: bool = False
-    deposit_amount: int = 150000
+    deposit_amount: int = 50000
     challenger_deposit_paid: bool = False
     opponent_deposit_paid: bool = False
+    escrow_refunded: bool = False
+    no_show_fighter_id: int | None = None
+    refunded_at: datetime | None = None
+    refund_notes: str | None = None
 
     # Verification
     verified_by: int | None = None
@@ -85,3 +89,4 @@ class BoutOut(BaseModel):
 
 class BoutAction(BaseModel):
     rejection_reason: str | None = Field(default=None, max_length=255)
+    no_show_fighter_id: int | None = None
