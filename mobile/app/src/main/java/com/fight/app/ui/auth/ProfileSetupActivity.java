@@ -75,6 +75,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
     private MaterialButton btnUploadPhoto;
     private TextInputEditText etFullName;
     private TextInputEditText etNickname;
+    private TextInputEditText etPhone;
     private FrameLayout btnPickBirthDate;
     private MaterialTextView tvBirthDate;
     private MaterialTextView tvAge;
@@ -136,6 +137,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
         btnUploadPhoto = findViewById(R.id.btnUploadPhoto);
         etFullName = findViewById(R.id.etFullName);
         etNickname = findViewById(R.id.etNickname);
+        etPhone = findViewById(R.id.etPhone);
         btnPickBirthDate = findViewById(R.id.btnPickBirthDate);
         tvBirthDate = findViewById(R.id.tvBirthDate);
         tvAge = findViewById(R.id.tvAge);
@@ -351,6 +353,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
 
     private void validateAndProceedToStep2() {
         String fullName = text(etFullName);
+        String phone = text(etPhone);
         String heightStr = text(etHeight);
         String weightStr = text(etWeight);
 
@@ -360,14 +363,22 @@ public class ProfileSetupActivity extends AppCompatActivity {
             return;
         }
 
-        if (TextUtils.isEmpty(heightStr)) {
-            etHeight.setError("Tinggi badan harus diisi");
+        if (TextUtils.isEmpty(phone) || phone.length() < 9) {
+            if (etPhone != null) {
+                etPhone.setError("No. HP / WhatsApp wajib diisi (minimal 9 digit)");
+                etPhone.requestFocus();
+            }
+            return;
+        }
+
+        if (TextUtils.isEmpty(heightStr) || parseDouble(heightStr) == null || parseDouble(heightStr) <= 0) {
+            etHeight.setError("Tinggi badan valid harus diisi");
             etHeight.requestFocus();
             return;
         }
 
-        if (TextUtils.isEmpty(weightStr)) {
-            etWeight.setError("Berat badan harus diisi");
+        if (TextUtils.isEmpty(weightStr) || parseDouble(weightStr) == null || parseDouble(weightStr) <= 0) {
+            etWeight.setError("Berat badan valid harus diisi");
             etWeight.requestFocus();
             return;
         }
@@ -446,6 +457,15 @@ public class ProfileSetupActivity extends AppCompatActivity {
             return;
         }
 
+        String payoutAccountVal = etPayoutAccount != null ? text(etPayoutAccount) : "";
+        if (TextUtils.isEmpty(payoutAccountVal)) {
+            if (etPayoutAccount != null) {
+                etPayoutAccount.setError("Nomor rekening atau e-wallet wajib diisi untuk pengembalian deposit");
+                etPayoutAccount.requestFocus();
+            }
+            return;
+        }
+
         String token = SessionManager.getToken(this);
         if (token == null || token.isEmpty()) {
             // Jika masuk sebagai tamu / tidak ada sesi login, langsung ke halaman utama
@@ -469,6 +489,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
             SessionManager.savePayout(this, payoutMethod, payoutAccount);
         }
 
+        String phone = etPhone != null ? text(etPhone) : "";
         UpdateProfileRequest body = new UpdateProfileRequest(
                 fullName,
                 city,
@@ -480,7 +501,8 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 draws,
                 payoutMethod,
                 TextUtils.isEmpty(payoutAccount) ? null : payoutAccount,
-                selectedKtpDataUrl
+                selectedKtpDataUrl,
+                TextUtils.isEmpty(phone) ? null : phone
         );
 
         setLoading(true);

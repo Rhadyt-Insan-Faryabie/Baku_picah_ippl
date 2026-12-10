@@ -18,6 +18,7 @@ class Fighter(Base):
     role: Mapped[str] = mapped_column(String(20), default="fighter")
 
     full_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
     height_cm: Mapped[float | None] = mapped_column(Float, nullable=True)

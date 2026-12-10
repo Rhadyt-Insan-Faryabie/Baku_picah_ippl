@@ -46,12 +46,34 @@ public class BoutTrackerActivity extends AppCompatActivity {
             popup.getMenu().add(0, 1, 0, "Bayar Deposit Escrow (Rp55.000)");
             popup.getMenu().add(0, 2, 1, "Ketentuan Escrow & Jaminan");
             popup.getMenu().add(0, 3, 2, "Hubungi Layanan Bantuan Admin");
-            popup.getMenu().add(0, 4, 3, "Batalkan Proposal Laga");
+            popup.getMenu().add(0, 4, 3, "Batalkan / No Contest (Berat Tidak Sesuai)");
 
             popup.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == 1) {
                     Intent intent = new Intent(this, DepositCheckoutActivity.class);
                     startActivity(intent);
+                } else if (item.getItemId() == 4) {
+                    int boutId = getIntent().getIntExtra("bout_id", 1);
+                    new android.app.AlertDialog.Builder(this)
+                            .setTitle("Batalkan Laga (No Contest / NC)")
+                            .setMessage("Laga akan dicatat sebagai No Contest (NC). Deposit Rp50.000 dikembalikan ke masing-masing petarung (biaya admin Rp5.000 tetap terpotong).")
+                            .setPositiveButton("Ya, Batalkan (NC)", (d, w) -> {
+                                String token = com.fight.app.data.SessionManager.getToken(this);
+                                com.fight.app.data.api.BoutApi.cancelNoContest(token, boutId, "Berat badan tidak sesuai kesepakatan (No Contest)", new com.fight.app.data.api.ApiCallback<com.fight.app.data.model.BoutItem>() {
+                                    @Override
+                                    public void onSuccess(com.fight.app.data.model.BoutItem data) {
+                                        Toast.makeText(BoutTrackerActivity.this, "Laga dicatat sebagai No Contest (NC). Deposit Rp50.000 dikembalikan.", Toast.LENGTH_LONG).show();
+                                        finish();
+                                    }
+
+                                    @Override
+                                    public void onError(String message) {
+                                        Toast.makeText(BoutTrackerActivity.this, "Gagal memproses NC: " + message, Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                            })
+                            .setNegativeButton("Kembali", null)
+                            .show();
                 } else {
                     Toast.makeText(this, "Fitur " + item.getTitle() + " aktif.", Toast.LENGTH_SHORT).show();
                 }

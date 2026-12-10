@@ -60,6 +60,22 @@ def list_fighters(
     return fighters
 
 
+@router.get("/admin-list", response_model=list[FighterOut])
+def admin_list_fighters(
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Admin-only complete fighter data including email and payout account."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Hanya admin yang dapat mengakses data lengkap petarung")
+    fighters = db.scalars(
+        select(Fighter)
+        .where(Fighter.role == "fighter")
+        .order_by(Fighter.id.desc())
+    ).all()
+    return fighters
+
+
 @router.get("/{fighter_id}", response_model=FighterPublic)
 def get_fighter_detail(
     fighter_id: int,

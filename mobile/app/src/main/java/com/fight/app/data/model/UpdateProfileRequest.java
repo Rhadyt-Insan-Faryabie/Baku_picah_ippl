@@ -10,6 +10,8 @@ public class UpdateProfileRequest {
     @SerializedName("full_name")
     public final String fullName;
 
+    public final String phone;
+
     public final String city;
 
     @SerializedName("weight_kg")
@@ -57,7 +59,17 @@ public class UpdateProfileRequest {
                                 Double heightCm, List<String> martialArts,
                                 Integer wins, Integer losses, Integer draws,
                                 String payoutMethod, String payoutAccount, String ktpImageUrl) {
+        this(fullName, city, weightKg, heightCm, martialArts, wins, losses, draws,
+                payoutMethod, payoutAccount, ktpImageUrl, null);
+    }
+
+    public UpdateProfileRequest(String fullName, String city, Double weightKg,
+                                Double heightCm, List<String> martialArts,
+                                Integer wins, Integer losses, Integer draws,
+                                String payoutMethod, String payoutAccount,
+                                String ktpImageUrl, String phone) {
         this.fullName = fullName;
+        this.phone = phone;
         this.city = city;
         this.weightKg = weightKg;
         this.heightCm = heightCm;

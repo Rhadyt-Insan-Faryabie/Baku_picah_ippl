@@ -21,7 +21,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Kesepakatan Laga Otomatis"
+            android:text="Kesepakatan Laga"
             android:textColor="@color/bp_text"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -30,11 +30,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Sistem menetapkan arena netral di titik tengah dan aturan standar keselamatan."
+            android:text="Lokasi tanding bebas sesuai kesepakatan. Rekomendasi gym tersedia (sewa mandiri), medis &amp; wasit opsional."
             android:textColor="@color/bp_text_muted"
             android:textSize="12sp" />
 
-        <!-- Card Info Otomatisasi Arena Netral & Aturan Standar -->
+        <!-- Card Info Lokasi Bebas & Aturan Amatir -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -53,7 +53,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="📍 Arena Netral (Titik Tengah)"
+                    android:text="📍 Lokasi Tanding Bebas"
                     android:textColor="@color/bp_text"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -61,7 +61,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="AUTO MATCH"
+                    android:text="SEWA MANDIRI"
                     android:textColor="@color/bp_blood_bright"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -71,7 +71,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Baku Picah Neutral Octagon / Garuda Arena"
+                android:text="Bebas pilih lokasi mana saja atau pakai rekomendasi gym/sasana (biaya sewa diurus mandiri oleh petarung)."
                 android:textColor="@color/bp_text_muted"
                 android:textSize="12sp" />
 
@@ -110,7 +110,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Standar Baku Picah: Wajib headguard, gumshield, &amp; wasit berlisensi."
+                android:text="Disarankan pelindung kepala &amp; mulut; tim medis dan wasit bersifat opsional."
                 android:textColor="@color/bp_text_muted"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -153,16 +153,26 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Lokasi / Arena Netral">
+            android:hint="Lokasi Tanding (Bebas / Rekomendasi Gym)">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etLocation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="text"
-                android:text="Baku Picah Neutral Octagon (Bandung)"
+                android:hint="Ketik lokasi bebas atau pilih rekomendasi gym"
                 android:textColor="@color/bp_text" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPickGym"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Pilih dari Rekomendasi Gym / Sasana (Opsional)"
+            android:textColor="@color/bp_text"
+            app:strokeColor="@color/bp_border" />
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.BP.Field"

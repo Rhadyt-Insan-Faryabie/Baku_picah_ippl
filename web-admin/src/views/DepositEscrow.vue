@@ -91,26 +91,46 @@ function openDetail(item) {
 
     <!-- Escrow Summary Cards -->
     <div class="escrow__stats grid">
-      <div class="stat-box">
+      <button
+        type="button"
+        class="stat-box stat-box--btn"
+        :class="{ 'stat-box--active': filter === 'Deposit Ditahan' }"
+        @click="filter = 'Deposit Ditahan'"
+      >
         <div class="stat-box__label">TOTAL ESCROW DITAHAN</div>
         <div class="stat-box__val text-danger">{{ escrowStats.lockedTotal }}</div>
-        <div class="stat-box__sub muted">{{ escrowStats.lockedCount }} deposit aktif terkunci otomatis</div>
-      </div>
-      <div class="stat-box">
+        <div class="stat-box__sub muted">{{ escrowStats.lockedCount }} deposit aktif ditahan sistem</div>
+      </button>
+      <button
+        type="button"
+        class="stat-box stat-box--btn"
+        :class="{ 'stat-box--active': filter === 'Dikembalikan' }"
+        @click="filter = 'Dikembalikan'"
+      >
         <div class="stat-box__label">AUTO-REFUND SELESAI</div>
         <div class="stat-box__val text-success">{{ escrowStats.refundedTotal }}</div>
-        <div class="stat-box__sub muted">{{ escrowStats.refundedCount }} pencairan otomatis selesai</div>
-      </div>
-      <div class="stat-box">
+        <div class="stat-box__sub muted">{{ escrowStats.refundedCount }} pengembalian otomatis selesai</div>
+      </button>
+      <button
+        type="button"
+        class="stat-box stat-box--btn"
+        :class="{ 'stat-box--active': filter === 'Dikembalikan 50% (No-Show)' }"
+        @click="filter = 'Dikembalikan 50% (No-Show)'"
+      >
         <div class="stat-box__label">PENALTI NO-SHOW / KOMPENSASI</div>
         <div class="stat-box__val text-warning">{{ escrowStats.noShowCount }} Kasus</div>
         <div class="stat-box__sub muted">Diproses otomatis sesuai aturan</div>
-      </div>
-      <div class="stat-box">
+      </button>
+      <button
+        type="button"
+        class="stat-box stat-box--btn"
+        :class="{ 'stat-box--active': filter === 'Semua' }"
+        @click="filter = 'Semua'; loadRealEscrows()"
+      >
         <div class="stat-box__label">MODE GATEWAY</div>
         <div class="stat-box__val text-info">Otomatis</div>
-        <div class="stat-box__sub muted">Midtrans Webhook · Tanpa pencairan manual</div>
-      </div>
+        <div class="stat-box__sub muted">Midtrans · Klik untuk lihat semua &amp; muat ulang</div>
+      </button>
     </div>
 
     <!-- Filter toolbar -->
@@ -291,6 +311,22 @@ function openDetail(item) {
 
 .stat-box__sub {
   font-size: 11.5px;
+}
+
+.stat-box--btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.stat-box--btn:hover {
+  border-color: #b30000;
+  transform: translateY(-2px);
+}
+
+.stat-box--active {
+  border-color: #b30000;
 }
 
 .text-danger { color: #ff5252; }

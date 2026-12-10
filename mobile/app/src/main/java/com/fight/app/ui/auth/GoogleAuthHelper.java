@@ -113,9 +113,12 @@ public final class GoogleAuthHelper {
                         data.fighter.username,
                         data.fighter.fullName);
 
-                boolean needsSetup = TextUtils.isEmpty(data.fighter.city)
-                        || data.fighter.martialArts == null
-                        || data.fighter.martialArts.isEmpty();
+                boolean needsSetup = data.fighter == null || !data.fighter.isProfileComplete();
+                if (needsSetup) {
+                    Toast.makeText(activity,
+                            "Lengkapi data diri petarung terlebih dahulu.",
+                            Toast.LENGTH_SHORT).show();
+                }
 
                 Intent next = new Intent(activity, needsSetup ? ProfileSetupActivity.class : MainActivity.class);
                 next.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

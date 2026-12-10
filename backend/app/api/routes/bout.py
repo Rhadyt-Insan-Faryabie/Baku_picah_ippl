@@ -168,7 +168,8 @@ def pay_deposit(
 
     # Jika kedua belah pihak sudah melunasi deposit (atau opponent sudah accept)
     if bout.challenger_deposit_paid and bout.opponent_deposit_paid:
-        bout.status = AWAITING_ADMIN
+        bout.status = APPROVED
+        bout.verified_at = datetime.utcnow()
     elif bout.status == PENDING and bout.challenger_deposit_paid:
         # Penantang sudah bayar jaminan
         pass
@@ -323,10 +324,50 @@ def submit_bout_result(
         elif payload.winner_id == opponent.id:
             opponent.wins += 1
             challenger.losses += 1
-        elif payload.winner_id is None:
+        elif payload.winner_id is None and "no contest" not in (payload.result_method or "").lower():
             challenger.draws += 1
             opponent.draws += 1
 
+    db.commit()
+    db.refresh(bout)
+    return _preload_fighters(db, bout)
+
+
+@router.post("/{bout_id}/no-contest", response_model=BoutOut)
+def cancel_as_no_contest(
+    bout_id: int,
+    payload: BoutAction,
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Batalkan laga sebagai No Contest (NC) mis. berat badan lawan tidak sesuai.
+
+    Rekor W-L-D kedua petarung tidak berubah dan deposit Rp50.000 dikembalikan
+    ke masing-masing (biaya admin Rp5.000 tetap terpotong).
+    """
+    bout = db.get(Bout, bout_id)
+    if bout is None:
+        raise HTTPException(404, "Bout tidak ditemukan")
+
+    is_admin = current_user.role == "admin"
+    is_participant = current_user.id in (bout.challenger_id, bout.opponent_id)
+    if not is_admin and not is_participant:
+        raise HTTPException(403, "Tidak berhak membatalkan bout ini")
+
+    reason = (
+        payload.rejection_reason
+        or "Berat badan tidak sesuai kesepakatan — Pertandingan dianggap No Contest (NC)"
+    )
+    bout.status = COMPLETED
+    bout.winner_id = None
+    bout.result_method = "No Contest (NC)"
+    bout.result_notes = reason
+    bout.rejection_reason = reason
+    _auto_refund_escrow(
+        db,
+        bout,
+        "No Contest (NC): Deposit Rp50.000 dikembalikan ke masing-masing (biaya admin Rp5.000 tetap terpotong)",
+    )
     db.commit()
     db.refresh(bout)
     return _preload_fighters(db, bout)

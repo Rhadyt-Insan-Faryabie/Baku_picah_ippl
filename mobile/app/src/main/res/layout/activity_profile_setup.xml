@@ -232,6 +232,34 @@
                         android:textColorHint="@color/bp_login_muted" />
                 </FrameLayout>
 
+                <!-- No. HP / WhatsApp -->
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/TextAppearance.BP.Login.Label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="NO. HP / WHATSAPP" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etPhone"
+                        style="@style/TextAppearance.BP.Login.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bp_login_input"
+                        android:hint="Contoh: 081234567890"
+                        android:imeOptions="actionNext"
+                        android:inputType="phone"
+                        android:minHeight="52dp"
+                        android:padding="14dp"
+                        android:singleLine="true"
+                        android:textColorHint="@color/bp_login_muted" />
+                </FrameLayout>
+
                 <!-- Row: Tanggal Lahir & Usia -->
                 <LinearLayout
                     android:layout_width="match_parent"

@@ -55,6 +55,12 @@ public final class BoutApi {
         ApiClient.post("/bout/" + boutId + "/reject", body, token, BoutItem.class, callback);
     }
 
+    public static void cancelNoContest(String token, int boutId, String reason, ApiCallback<BoutItem> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("rejection_reason", reason != null ? reason : "Berat badan tidak sesuai kesepakatan (No Contest)");
+        ApiClient.post("/bout/" + boutId + "/no-contest", body, token, BoutItem.class, callback);
+    }
+
     public static void submitResult(
             String token,
             int boutId,

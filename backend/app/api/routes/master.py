@@ -78,13 +78,13 @@ def add_weight_class(item: WeightClassItem):
 
 @router.get("/locations", response_model=List[LocationItem])
 def get_locations():
-    """List sanctioned neutral arenas and venues (FR-023)."""
+    """List optional recommended gyms/venues (self-rented by fighters; bout location is free-choice) (FR-023)."""
     return _LOCATIONS
 
 
 @router.post("/locations", response_model=LocationItem)
 def add_location(item: LocationItem):
-    """Register a new neutral arena (FR-023)."""
+    """Add a recommended gym/venue option (FR-023)."""
     new_item = item.model_dump()
     if not new_item.get("id"):
         new_item["id"] = len(_LOCATIONS) + 1

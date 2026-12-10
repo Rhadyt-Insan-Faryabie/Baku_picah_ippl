@@ -4,8 +4,13 @@ import StatusBadge from '../components/StatusBadge.vue';
 import { bouts as seed } from '../services/mockData.js';
 import api from '../services/api.js';
 
-const boutsList = ref([...seed]);
-const filter = ref('Awaiting Admin Verification');
+const boutsList = ref(
+  seed.map((b) => ({
+    ...b,
+    status: b.status === 'Awaiting Admin Verification' ? 'Confirmed' : b.status,
+  })),
+);
+const filter = ref('Semua');
 const selectedBout = ref(boutsList.value[0]);
 const showCancelModal = ref(false);
 const cancelReason = ref('');
@@ -13,17 +18,15 @@ const loading = ref(false);
 
 const filters = [
   'Semua',
-  'Awaiting Admin Verification',
-  'Opponent Accepted',
   'Confirmed',
+  'Opponent Accepted',
   'Completed',
+  'Cancelled',
 ];
 
 function normalizeStatus(st) {
-  if (st === 'pending') return 'Opponent Accepted';
-  if (st === 'accepted') return 'Opponent Accepted';
-  if (st === 'awaiting_admin') return 'Awaiting Admin Verification';
-  if (st === 'approved' || st === 'confirmed') return 'Confirmed';
+  if (st === 'pending' || st === 'accepted') return 'Opponent Accepted';
+  if (st === 'awaiting_admin' || st === 'approved' || st === 'confirmed') return 'Confirmed';
   if (st === 'completed') return 'Completed';
   if (st === 'rejected' || st === 'cancelled') return 'Cancelled';
   return st;
@@ -129,9 +132,9 @@ async function cancelBout() {
     <!-- Header (Figma 3:1697) -->
     <div class="bv__header">
       <div>
-        <h1 class="bv__title">Manajemen Bout</h1>
+        <h1 class="bv__title">Monitoring &amp; Kontrol Bout</h1>
         <p class="bv__subtitle muted">
-          Verifikasi kelayakan laga, kesepakatan berat, izin venue, dan escrow deposit sebelum jadwal dikunci
+          Laga langsung terjadwal begitu kedua petarung membayar deposit. Admin bisa memantau progresnya dan membatalkan jika ada kendala.
         </p>
       </div>
     </div>
@@ -145,7 +148,7 @@ async function cancelBout() {
         :class="{ 'chip--active': filter === f }"
         @click="filter = f"
       >
-        {{ f === 'Awaiting Admin Verification' ? 'Menunggu Verifikasi Admin' : f === 'Opponent Accepted' ? 'Menunggu Deposit' : f === 'Confirmed' ? 'Jadwal Terkunci' : f === 'Completed' ? 'Selesai' : 'Semua' }}
+        {{ f === 'Opponent Accepted' ? 'Menunggu Deposit' : f === 'Confirmed' ? 'Otomatis Terjadwal' : f === 'Completed' ? 'Selesai' : f === 'Cancelled' ? 'Diinterupsi / Batal' : 'Semua' }}
       </button>
     </div>
 
@@ -210,7 +213,7 @@ async function cancelBout() {
 
         <hr class="divider" />
 
-        <h3 class="section-title">Checklist Verifikasi Kelayakan Laga</h3>
+        <h3 class="section-title">Alur Proses Otomatis Laga</h3>
 
         <!-- 4-Phase Checkpoints -->
         <div class="checklist">
@@ -225,13 +228,13 @@ async function cancelBout() {
             </div>
           </label>
 
-          <!-- Item 2: Venue & Medical -->
+          <!-- Item 2: Location -->
           <label class="check-item">
             <input type="checkbox" v-model="selectedBout.checkVenueReady" class="check-input" />
             <div class="check-content">
-              <div class="check-label">2. Ketersediaan Venue & Medis</div>
+              <div class="check-label">2. Lokasi Tanding Disepakati</div>
               <div class="check-sub muted">
-                {{ selectedBout.location }} (Wasit & Tim Medis Terkonfirmasi)
+                {{ selectedBout.location }} (Lokasi bebas sesuai kesepakatan · Medis opsional)
               </div>
             </div>
           </label>
@@ -261,44 +264,37 @@ async function cancelBout() {
 
         <!-- Notes / Catatan -->
         <div class="notes-box">
-          <div class="notes-title">Catatan Verifikator:</div>
+          <div class="notes-title">Status Sistem &amp; Catatan:</div>
           <p class="notes-text">{{ selectedBout.notes }}</p>
         </div>
 
         <!-- Actions -->
         <div class="review__actions">
           <button
-            class="btn btn--primary btn--full"
-            :disabled="selectedBout.status === 'Confirmed' || selectedBout.status === 'Completed'"
-            @click="approveBout"
-          >
-            {{ selectedBout.status === 'Confirmed' ? '✓ Jadwal Terkunci' : 'Setujui Laga & Kunci Jadwal' }}
-          </button>
-          <button
             class="btn btn--danger btn--full"
             :disabled="selectedBout.status === 'Cancelled' || selectedBout.status === 'Completed'"
             @click="showCancelModal = true"
           >
-            Batalkan / Tolak Laga
+            {{ selectedBout.status === 'Cancelled' ? 'Bout Telah Diinterupsi / Dibatalkan' : 'Interupsi / Batalkan Bout' }}
           </button>
         </div>
       </aside>
     </div>
 
-    <!-- Cancel Modal -->
+    <!-- Cancel / Interrupt Modal -->
     <div v-if="showCancelModal" class="modal-backdrop" @click="showCancelModal = false">
       <div class="modal-card" @click.stop>
-        <h2 class="modal-title">Batalkan Pengajuan Laga</h2>
-        <p class="modal-desc muted">Tuliskan alasan pembatalan agar escrow dapat dikembalikan kepada kedua belah pihak.</p>
+        <h2 class="modal-title">Interupsi &amp; Batalkan Bout</h2>
+        <p class="modal-desc muted">Tuliskan alasan interupsi admin. Deposit yang sudah masuk akan dikembalikan otomatis (auto-refund) ke kedua belah pihak.</p>
         <textarea
           v-model="cancelReason"
           rows="4"
           class="modal-textarea"
-          placeholder="Contoh: Salah satu petarung mengalami cedera saat latihan atau venue tidak tersedia..."
+          placeholder="Contoh: Jadwal arena bentrok, indikasi pelanggaran, atau salah satu petarung berhalangan..."
         ></textarea>
         <div class="modal-actions">
           <button class="btn btn--secondary" @click="showCancelModal = false">Kembali</button>
-          <button class="btn btn--danger" @click="cancelBout">Konfirmasi Pembatalan</button>
+          <button class="btn btn--danger" @click="cancelBout">Konfirmasi Interupsi</button>
         </div>
       </div>
     </div>

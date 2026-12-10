@@ -23,17 +23,17 @@ Platform ini mengintegrasikan aplikasi mobile berbasis **Android Native (Java)**
 - **Autentikasi & Setup Identitas Petarung** — Registrasi akun, login (JWT), kelola profil fisik (bobot, tinggi, **kelas berat MMA otomatis**), kota domisili, dan disiplin bela diri (Boxing, Muay Thai, BJJ, Silat, dll).
 - **Discovery & Matchmaking (AI)** — Rekomendasi lawan dengan **skor kompatibilitas** dan **alasan kecocokan** (kelas berat, kota, kesamaan bela diri, kedekatan rekor), filter **40 kota seluruh Indonesia & kelas berat**, serta tombol Like/Pass.
 - **Match Inbox & Chat 1-on-1** — Obrolan privat antar petarung secara real-time.
-- **Ajukan Laga di Titik Tengah (Auto Neutral Arena)** — Rekomendasi otomatis sasana netral & aturan resmi keselamatan MMA 3x2 menit.
+- **Ajukan Laga (Lokasi Bebas & Rekomendasi Gym)** — Lokasi tanding bebas di mana saja sesuai kesepakatan petarung, tersedia opsi 23 rekomendasi gym/sasana (sewa mandiri), aturan MMA 3x2 menit, serta medis/wasit bersifat opsional.
 - **Pembayaran Deposit Otomatis (Midtrans QRIS Escrow)** — 1-klik debit otomatis jaminan tanding Rp 160.000 ke rekening bersama.
 - **Hasil Laga & Rating Sportivitas** — Pengiriman hasil tanding (menang/kalah/seri) dan penilaian sportivitas bintang 1-5.
 - **Pelaporan Pelanggaran** — Opsi laporkan obrolan/petarung ke tim komisi etik.
 
 ### 2. Web Dashboard Admin (`web-admin/` - Vue 3 Vite)
 - **Login Admin** — Autentikasi guard role admin (`admin@bakupicah.id`).
-- **Verifikasi Laga (Bout Verification)** — Menyetujui/menolak ajuan laga sparring antar petarung.
+- **Kontrol & Monitoring Bout** — Jadwal otomatis terkunci saat kedua deposit lunas; admin memantau proses & dapat menginterupsi laga.
 - **Buku Kas Escrow (Deposit & Escrow Ledger)** — Memantau saldo deposit yang diamankan di rekening penampung bersama.
 - **Moderasi & Sanksi Pelanggaran** — Menindaklanjuti laporan petarung dengan sanksi resmi (*Peringatan, Suspend 7 Hari, Ban Permanen*).
-- **Master Data Manajemen** — Kelola 9 kelas berat standar MMA dan **23 sasana/arena netral resmi** di berbagai kota besar Indonesia.
+- **Master Data Manajemen** — Kelola 9 kelas berat standar MMA dan **23 rekomendasi gym/sasana** di berbagai kota besar Indonesia (sewa mandiri).
 
 ---
 

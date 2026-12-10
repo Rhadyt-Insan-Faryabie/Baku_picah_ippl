@@ -377,11 +377,45 @@ public class BoutsFragment extends Fragment {
         PopupMenu popup = new PopupMenu(requireContext(), anchor);
         popup.getMenu().add(0, 1, 0, "Ketentuan Escrow & Jaminan");
         popup.getMenu().add(0, 2, 1, "Hubungi Layanan Bantuan Admin");
+        if (activeBout != null) {
+            popup.getMenu().add(0, 3, 2, "Batalkan / No Contest (Berat Tidak Sesuai)");
+        }
 
         popup.setOnMenuItemClickListener(item -> {
-            Toast.makeText(requireContext(), "Fitur " + item.getTitle() + " aktif.", Toast.LENGTH_SHORT).show();
+            if (item.getItemId() == 3 && activeBout != null) {
+                confirmNoContest(activeBout.id);
+            } else {
+                Toast.makeText(requireContext(), "Fitur " + item.getTitle() + " aktif.", Toast.LENGTH_SHORT).show();
+            }
             return true;
         });
         popup.show();
+    }
+
+    private void confirmNoContest(int boutId) {
+        new android.app.AlertDialog.Builder(requireContext())
+                .setTitle("Batalkan Laga (No Contest / NC)")
+                .setMessage("Jika berat badan lawan tidak sesuai kesepakatan, pertandingan dapat dibatalkan sebagai No Contest (NC).\n\n• Rekor W-L-D tidak berubah\n• Deposit Rp50.000 dikembalikan ke masing-masing\n• Biaya admin Rp5.000 tetap terpotong")
+                .setPositiveButton("Ya, Batalkan (NC)", (d, w) -> {
+                    String token = SessionManager.getToken(requireContext());
+                    BoutApi.cancelNoContest(token, boutId, "Berat badan tidak sesuai kesepakatan (No Contest)", new ApiCallback<BoutItem>() {
+                        @Override
+                        public void onSuccess(BoutItem data) {
+                            if (!isAdded()) return;
+                            Toast.makeText(requireContext(),
+                                    "Laga dicatat sebagai No Contest (NC). Deposit Rp50.000 dikembalikan ke masing-masing.",
+                                    Toast.LENGTH_LONG).show();
+                            loadBouts();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (!isAdded()) return;
+                            Toast.makeText(requireContext(), "Gagal memproses NC: " + message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Kembali", null)
+                .show();
     }
 }

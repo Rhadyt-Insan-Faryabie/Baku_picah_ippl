@@ -127,7 +127,14 @@ public class LoginActivity extends AppCompatActivity {
                 setLoading(false);
                 SessionManager.save(LoginActivity.this, data.accessToken,
                         data.fighter.id, data.fighter.username, data.fighter.fullName);
-                startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                boolean complete = data.fighter != null && data.fighter.isProfileComplete();
+                if (!complete) {
+                    Toast.makeText(LoginActivity.this,
+                            "Lengkapi profil petarung Anda terlebih dahulu.",
+                            Toast.LENGTH_SHORT).show();
+                }
+                startActivity(new Intent(LoginActivity.this,
+                        complete ? MainActivity.class : ProfileSetupActivity.class));
                 finish();
             }
 

@@ -76,7 +76,7 @@ const filterTabs = computed(() => [
 
 async function loadRealFighters() {
   try {
-    const res = await api.get('/fighters/list');
+    const res = await api.get('/fighters/admin-list');
     if (res.data && res.data.length > 0) {
       const mapped = res.data.map((f) => ({
         id: f.id,
@@ -91,8 +91,8 @@ async function loadRealFighters() {
         idCardUrl: f.ktp_image_url || '',
         medicalCertUrl: '/mock/med_rambo.pdf',
         sparringVideoUrl: 'https://youtube.com',
-        joinedDate: '2026-11-20',
-        phone: '0812-3456-7890',
+        joinedDate: f.created_at ? new Date(f.created_at).toLocaleDateString('id-ID') : '2026-11-20',
+        phone: f.phone || '-',
       }));
       fightersList.value = [...mapped, ...seed.map((f) => ({ ...f, status: f.status === 'Rejected' ? 'Banned' : 'Active' }))];
       selectedFighter.value = fightersList.value[0];

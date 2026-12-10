@@ -2,10 +2,10 @@
 import { ref, onMounted } from 'vue';
 import DataTable from '../components/DataTable.vue';
 import Modal from '../components/Modal.vue';
-import { weightClasses as wcSeed } from '../services/mockData.js';
+import { weightClasses as wcSeed, fighters as fighterSeed } from '../services/mockData.js';
 import api from '../services/api.js';
 
-const activeTab = ref('weights'); // 'weights' | 'locations'
+const activeTab = ref('weights'); // 'weights' | 'locations' | 'fighters'
 
 const weightClasses = ref([...wcSeed]);
 const cities = [
@@ -50,11 +50,76 @@ const classColumns = [
 ];
 
 const locationColumns = [
-  { key: 'name', label: 'Nama Arena Netral' },
+  { key: 'name', label: 'Nama Gym / Sasana' },
   { key: 'city', label: 'Kota' },
   { key: 'address', label: 'Alamat' },
-  { key: 'is_neutral', label: 'Status Netral' },
+  { key: 'is_neutral', label: 'Status' },
 ];
+
+const fighterColumns = [
+  { key: 'idLabel', label: 'ID' },
+  { key: 'fullName', label: 'Nama Lengkap' },
+  { key: 'username', label: 'Username' },
+  { key: 'email', label: 'Email' },
+  { key: 'phone', label: 'No. HP' },
+  { key: 'payoutInfo', label: 'Rekening / E-Wallet' },
+  { key: 'city', label: 'Kota' },
+  { key: 'weightInfo', label: 'Kelas & Bobot' },
+  { key: 'heightInfo', label: 'Tinggi' },
+  { key: 'martialArts', label: 'Bela Diri' },
+  { key: 'record', label: 'Rekor' },
+  { key: 'joinedAt', label: 'Terdaftar' },
+  { key: 'status', label: 'Status' },
+];
+
+const fightersMaster = ref(
+  fighterSeed.map((f) => ({
+    idLabel: `#${f.id}`,
+    fullName: f.name,
+    username: `@${f.nickname}`,
+    email: `${String(f.nickname || 'fighter').toLowerCase().replace(/[^a-z0-9]/g, '')}@gmail.com`,
+    phone: f.phone || '-',
+    payoutInfo: `DANA · ${f.phone || '-'}`,
+    city: f.gym || '-',
+    weightInfo: `${f.weightClass} (${f.weightKg} kg)`,
+    heightInfo: '172 cm',
+    martialArts: 'MMA / Boxing',
+    record: f.record,
+    joinedAt: f.joinedDate || '-',
+    status: f.status === 'Rejected' ? 'Dibanned' : 'Aktif',
+  })),
+);
+
+async function loadMasterFighters() {
+  try {
+    const res = await api.get('/fighters/admin-list');
+    if (Array.isArray(res.data) && res.data.length > 0) {
+      fightersMaster.value = res.data.map((f) => ({
+        idLabel: `#${f.id}`,
+        fullName: f.full_name || f.username,
+        username: `@${f.username}`,
+        email: f.email || '-',
+        phone: f.phone || '-',
+        payoutInfo: f.payout_account
+          ? `${f.payout_method || 'E-Wallet'} · ${f.payout_account}`
+          : '-',
+        city: f.city || '-',
+        weightInfo: f.weight_class
+          ? `${f.weight_class} (${f.weight_kg || '-'} kg)`
+          : `${f.weight_kg || '-'} kg`,
+        heightInfo: f.height_cm ? `${f.height_cm} cm` : '-',
+        martialArts: Array.isArray(f.martial_arts) && f.martial_arts.length > 0
+          ? f.martial_arts.join(', ')
+          : '-',
+        record: `${f.wins ?? 0}-${f.losses ?? 0}-${f.draws ?? 0}`,
+        joinedAt: f.created_at ? new Date(f.created_at).toLocaleDateString('id-ID') : '-',
+        status: f.verification_status === 'Banned' ? 'Dibanned' : 'Aktif',
+      }));
+    }
+  } catch (e) {
+    console.warn('Using seeded master fighters', e);
+  }
+}
 
 const showAddClass = ref(false);
 const showAddLocation = ref(false);
@@ -83,6 +148,8 @@ onMounted(async () => {
   } catch (e) {
     console.warn('Using seeded locations', e);
   }
+
+  await loadMasterFighters();
 });
 
 async function addClass() {
@@ -141,7 +208,14 @@ async function addLocation() {
         :class="{ active: activeTab === 'locations' }"
         @click="activeTab = 'locations'"
       >
-        📍 Lokasi &amp; Arena Netral Titik Tengah (FR-023)
+        📍 Rekomendasi Gym &amp; Sasana (FR-023)
+      </button>
+      <button 
+        class="tab-btn" 
+        :class="{ active: activeTab === 'fighters' }"
+        @click="activeTab = 'fighters'"
+      >
+        🥊 Data Petarung Lengkap ({{ fightersMaster.length }})
       </button>
 
       <div class="actions-right">
@@ -153,11 +227,18 @@ async function addLocation() {
           + Tambah Kelas Berat
         </button>
         <button 
-          v-else 
+          v-else-if="activeTab === 'locations'" 
           class="btn btn--primary" 
           @click="showAddLocation = true"
         >
-          + Tambah Arena Netral
+          + Tambah Rekomendasi Gym
+        </button>
+        <button 
+          v-else 
+          class="btn btn--secondary" 
+          @click="loadMasterFighters()"
+        >
+          ↻ Segarkan Data Petarung
         </button>
       </div>
     </div>
@@ -168,10 +249,16 @@ async function addLocation() {
       <DataTable :columns="classColumns" :rows="weightClasses" />
     </div>
 
-    <!-- Tab 2: Neutral Locations -->
-    <div v-else>
-      <p class="muted intro">Master data arena netral terverifikasi (titik tengah sparring) untuk rekomendasi laga otomatis.</p>
+    <!-- Tab 2: Recommended Gyms -->
+    <div v-else-if="activeTab === 'locations'">
+      <p class="muted intro">Opsi rekomendasi gym &amp; sasana di seluruh Indonesia (sewa mandiri oleh petarung; lokasi tanding bebas di mana saja sesuai kesepakatan).</p>
       <DataTable :columns="locationColumns" :rows="locations" />
+    </div>
+
+    <!-- Tab 3: Complete Fighter Master Data -->
+    <div v-else>
+      <p class="muted intro">Data lengkap seluruh petarung terdaftar beserta profil fisik, kota domisili, disiplin bela diri, rekor tanding, dan status akun.</p>
+      <DataTable :columns="fighterColumns" :rows="fightersMaster" />
     </div>
 
     <!-- Modal Tambah Kelas Berat -->
@@ -193,11 +280,11 @@ async function addLocation() {
       </template>
     </Modal>
 
-    <!-- Modal Tambah Lokasi Netral -->
-    <Modal :open="showAddLocation" title="Tambah Arena Netral Baku Picah" @close="showAddLocation = false">
+    <!-- Modal Tambah Rekomendasi Gym -->
+    <Modal :open="showAddLocation" title="Tambah Rekomendasi Gym / Sasana" @close="showAddLocation = false">
       <div class="form">
         <div class="field">
-          <label>Nama Arena / Sasana Netral</label>
+          <label>Nama Gym / Sasana</label>
           <input v-model="newLocation.name" placeholder="mis. Baku Picah Octagon East" />
         </div>
         <div class="field">

@@ -13,6 +13,7 @@ try:
         for ddl in (
             "ALTER TABLE fighters ADD COLUMN payout_method VARCHAR(40) NULL",
             "ALTER TABLE fighters ADD COLUMN payout_account VARCHAR(80) NULL",
+            "ALTER TABLE fighters ADD COLUMN phone VARCHAR(30) NULL",
             "ALTER TABLE fighters ADD COLUMN ktp_image_url LONGTEXT NULL",
             "ALTER TABLE fighters ADD COLUMN ktp_image_url TEXT NULL",
             "ALTER TABLE fighters ADD COLUMN verification_status VARCHAR(30) NOT NULL DEFAULT 'Awaiting Verification'",

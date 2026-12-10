@@ -8,6 +8,7 @@ class FighterBase(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     email: EmailStr
     full_name: str | None = None
+    phone: str | None = None
     city: str | None = None
     weight_kg: float | None = None
     height_cm: float | None = None
@@ -36,6 +37,7 @@ class FighterUpdate(BaseModel):
     """Partial profile update. Only provided fields are changed."""
 
     full_name: str | None = None
+    phone: str | None = None
     city: str | None = None
     weight_kg: float | None = None
     height_cm: float | None = None
@@ -71,6 +73,7 @@ class FighterPublic(BaseModel):
     id: int
     username: str
     full_name: str | None = None
+    phone: str | None = None
     city: str | None = None
     weight_kg: float | None = None
     height_cm: float | None = None

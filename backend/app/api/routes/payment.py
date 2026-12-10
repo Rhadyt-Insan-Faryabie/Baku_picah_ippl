@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.bout import AWAITING_ADMIN, Bout
+from app.models.bout import APPROVED, Bout
 from app.models.fighter import Fighter
 
 router = APIRouter(tags=["Automated Payment Gateway"])
@@ -195,7 +195,8 @@ def _mark_bout_deposit_paid_from_order_id(db: Session, order_id: str) -> Bout | 
         elif role == "OPPONENT":
             bout.opponent_deposit_paid = True
         if bout.challenger_deposit_paid and bout.opponent_deposit_paid:
-            bout.status = AWAITING_ADMIN
+            bout.status = APPROVED
+            bout.verified_at = datetime.utcnow()
         db.commit()
         db.refresh(bout)
         return bout
@@ -304,7 +305,8 @@ def generic_payment_gateway_webhook(
         bout.opponent_deposit_paid = True
 
     if bout.challenger_deposit_paid and bout.opponent_deposit_paid:
-        bout.status = AWAITING_ADMIN
+        bout.status = APPROVED
+        bout.verified_at = datetime.utcnow()
 
     db.commit()
     db.refresh(bout)
@@ -335,7 +337,8 @@ def simulate_instant_auto_payment(
         bout.opponent_deposit_paid = True
 
     if bout.challenger_deposit_paid and bout.opponent_deposit_paid:
-        bout.status = AWAITING_ADMIN
+        bout.status = APPROVED
+        bout.verified_at = datetime.utcnow()
 
     db.commit()
     db.refresh(bout)

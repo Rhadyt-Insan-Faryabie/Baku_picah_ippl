@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue';
+import Modal from '../components/Modal.vue';
 import { disputes as seed } from '../services/mockData.js';
 import api from '../services/api.js';
 
@@ -7,6 +8,7 @@ const disputesList = ref([...seed]);
 const selectedDispute = ref(disputesList.value[0]);
 const decisionNote = ref('');
 const showSuccessNotice = ref(false);
+const showEvidenceModal = ref(false);
 
 function mapBoutToArbitration(b) {
   const nameA = b.challenger?.full_name || b.challenger?.username || `Fighter #${b.challenger_id}`;
@@ -88,7 +90,7 @@ async function resolveWithWinner(winnerName, winnerId) {
     }
   }
   selectedDispute.value.status = 'Resolved';
-  selectedDispute.value.decision = `Pemenang disahkan: ${winnerName}. Escrow otomatis di-refund.`;
+  selectedDispute.value.decision = `Pemenang disahkan: ${winnerName} (rekor & winrate diperbarui). Deposit masing-masing tetap dikembalikan.`;
   showSuccessNotice.value = true;
 }
 
@@ -107,7 +109,7 @@ async function resolveNoContest() {
     }
   }
   selectedDispute.value.status = 'Resolved';
-  selectedDispute.value.decision = 'Hasil: No Contest. Escrow otomatis dikembalikan ke masing-masing fighter.';
+  selectedDispute.value.decision = 'Hasil: No Contest (rekor W-L-D tidak berubah). Deposit masing-masing tetap dikembalikan.';
   showSuccessNotice.value = true;
 }
 </script>
@@ -117,9 +119,9 @@ async function resolveNoContest() {
     <!-- Header (Figma 3:2114) -->
     <div class="arb__header">
       <div>
-        <h1 class="arb__title">Hasil & Sengketa (Arbitrase)</h1>
+        <h1 class="arb__title">Hasil &amp; Sengketa Rekor</h1>
         <p class="arb__subtitle muted">
-          Tinjau rekaman pertandingan, laporan wasit, dan putuskan perselisihan hasil laga sebelum rekor resmi diperbarui
+          Dana deposit masing-masing petarung tetap dikembalikan karena laga sudah berjalan; sengketa hanya menentukan pemenang dan pembaruan rekor (winrate)
         </p>
       </div>
     </div>
@@ -162,7 +164,7 @@ async function resolveNoContest() {
             <p class="panel__meta muted">{{ selectedDispute.rules }} · {{ selectedDispute.venue }} ({{ selectedDispute.date }})</p>
           </div>
           <div class="panel__escrow-badge">
-            <span class="escrow-label">TOTAL DANA DITAHAN</span>
+            <span class="escrow-label">DEPOSIT DIKEMBALIKAN</span>
             <span class="escrow-val">{{ selectedDispute.escrowAmount }}</span>
           </div>
         </div>
@@ -223,13 +225,13 @@ async function resolveNoContest() {
           <div class="evidence-head">
             <span class="evidence-icon">📹</span>
             <div>
-              <div class="evidence-title">Bukti Rekaman Video & Catatan Wasit Ring</div>
-              <div class="evidence-sub muted">Diputar pada detik 02:14 ronde kedua saat insiden benturan kepala terjadi</div>
+              <div class="evidence-title">Bukti Rekaman / Catatan Laga (Opsional)</div>
+              <div class="evidence-sub muted">Rekaman video amatir atau catatan kejadian dari kedua petarung</div>
             </div>
           </div>
-          <a :href="selectedDispute.evidenceUrl" target="_blank" class="btn btn--secondary btn-sm">
-            Putar Video Bukti ↗
-          </a>
+          <button type="button" class="btn btn--secondary btn-sm" @click="showEvidenceModal = true">
+            Lihat Bukti Laga ↗
+          </button>
         </div>
 
         <!-- Neutral / Draw Decisions -->
@@ -239,11 +241,53 @@ async function resolveNoContest() {
             :disabled="selectedDispute.status === 'Resolved'"
             @click="resolveNoContest"
           >
-            Putuskan No Contest (Bagi Escrow 50:50)
+            Putuskan No Contest (NC · Deposit Dikembalikan)
           </button>
         </div>
       </aside>
     </div>
+
+    <Modal
+      :open="showEvidenceModal && Boolean(selectedDispute)"
+      title="Bukti &amp; Catatan Laga Sengketa"
+      @close="showEvidenceModal = false"
+    >
+      <div v-if="selectedDispute" class="evidence-modal">
+        <div class="evidence-modal__row">
+          <span class="muted">ID Sengketa / Bout</span>
+          <strong>{{ selectedDispute.id }} · {{ selectedDispute.boutId }}</strong>
+        </div>
+        <div class="evidence-modal__row">
+          <span class="muted">Klaim {{ selectedDispute.fighterA }}</span>
+          <strong>{{ selectedDispute.claimed }}</strong>
+        </div>
+        <div class="evidence-modal__row">
+          <span class="muted">Klaim {{ selectedDispute.fighterB }}</span>
+          <strong>{{ selectedDispute.counter }}</strong>
+        </div>
+        <div class="evidence-modal__box muted">
+          <span v-if="selectedDispute.evidenceUrl && !selectedDispute.evidenceUrl.includes('bakupicah.id')">
+            Tautan bukti terlampir: {{ selectedDispute.evidenceUrl }}
+          </span>
+          <span v-else>
+            Tidak ada file video eksternal yang diunggah; keputusan arbitrase mengacu pada kronologi kedua petarung di atas.
+          </span>
+        </div>
+      </div>
+
+      <template #footer>
+        <button type="button" class="btn btn--ghost" @click="showEvidenceModal = false">Tutup</button>
+        <a
+          v-if="selectedDispute?.evidenceUrl && !selectedDispute.evidenceUrl.includes('bakupicah.id')"
+          :href="selectedDispute.evidenceUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn--primary"
+        >
+          Buka Tautan Video ↗
+        </a>
+      </template>
+    </Modal>
   </div>
 </template>
 
@@ -252,6 +296,31 @@ async function resolveNoContest() {
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.evidence-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.evidence-modal__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  background: #141414;
+  border: 1px solid #2c2c2c;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.evidence-modal__box {
+  background: #141414;
+  border: 1px dashed #333333;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 12.5px;
 }
 
 .arb__title {

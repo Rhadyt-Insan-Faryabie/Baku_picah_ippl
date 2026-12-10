@@ -15,6 +15,8 @@ public class Fighter {
     @SerializedName("full_name")
     public String fullName;
 
+    public String phone;
+
     public String city;
 
     @SerializedName("weight_kg")
@@ -49,5 +51,15 @@ public class Fighter {
 
     public String record() {
         return wins + "-" + losses + "-" + draws;
+    }
+
+    public boolean isProfileComplete() {
+        return fullName != null && !fullName.trim().isEmpty()
+                && phone != null && !phone.trim().isEmpty()
+                && city != null && !city.trim().isEmpty()
+                && weightKg != null && weightKg > 0
+                && heightCm != null && heightCm > 0
+                && martialArts != null && !martialArts.isEmpty()
+                && payoutAccount != null && !payoutAccount.trim().isEmpty();
     }
 }
