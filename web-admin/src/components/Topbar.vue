@@ -128,6 +128,24 @@ function goToEscrow() {
   router.push({ name: 'escrow' });
 }
 
+function handleGlobalSearch() {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) return;
+  if (q.startsWith('bt-') || q.includes('bout') || q.includes('laga')) {
+    router.push({ name: 'bouts' });
+  } else if (q.startsWith('esc-') || q.includes('escrow') || q.includes('deposit') || q.includes('rp')) {
+    router.push({ name: 'escrow' });
+  } else if (q.startsWith('ds-') || q.includes('sengketa') || q.includes('arbitrase')) {
+    router.push({ name: 'arbitration' });
+  } else if (q.includes('lapor') || q.includes('moderasi')) {
+    router.push({ name: 'moderation' });
+  } else if (q.includes('gym') || q.includes('kelas') || q.includes('master')) {
+    router.push({ name: 'master-data' });
+  } else {
+    router.push({ name: 'fighters' });
+  }
+}
+
 function updateClock() {
   const now = new Date();
   const options = {
@@ -178,6 +196,7 @@ onUnmounted(() => {
           type="text"
           class="search-input"
           placeholder="Cari fighter, ID bout, atau transaksi…"
+          @keyup.enter="handleGlobalSearch"
         />
       </div>
     </div>

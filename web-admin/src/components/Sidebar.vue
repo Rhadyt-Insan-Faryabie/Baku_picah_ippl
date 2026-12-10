@@ -87,17 +87,6 @@ function handleLogout() {
       </router-link>
     </nav>
 
-    <!-- Operational Status Card -->
-    <div class="sidebar__status">
-      <div class="status-indicator">
-        <span class="status-dot"></span>
-        <div class="status-text">
-          <div class="status-city">OPERASIONAL INDONESIA</div>
-          <div class="status-sub">40 Kota · Sistem aktif</div>
-        </div>
-      </div>
-    </div>
-
     <!-- Admin Account Card -->
     <div class="sidebar__user">
       <div class="user-avatar">NA</div>
