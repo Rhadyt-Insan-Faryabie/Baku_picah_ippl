@@ -14,6 +14,7 @@ class FighterBase(BaseModel):
     martial_arts: list[str] | None = None
     payout_method: str | None = None
     payout_account: str | None = None
+    ktp_image_url: str | None = None
 
 
 class FighterCreate(FighterBase):
@@ -23,6 +24,12 @@ class FighterCreate(FighterBase):
 class FighterLogin(BaseModel):
     email: str = Field(..., description="Email atau username petarung")
     password: str
+
+
+class GoogleAuthRequest(BaseModel):
+    email: EmailStr | None = None
+    full_name: str | None = None
+    id_token: str | None = None
 
 
 class FighterUpdate(BaseModel):
@@ -35,6 +42,7 @@ class FighterUpdate(BaseModel):
     martial_arts: list[str] | None = None
     payout_method: str | None = None
     payout_account: str | None = None
+    ktp_image_url: str | None = None
     wins: int | None = None
     losses: int | None = None
     draws: int | None = None
@@ -47,6 +55,8 @@ class FighterOut(FighterBase):
     wins: int
     losses: int
     draws: int
+    verification_status: str = "Awaiting Verification"
+    rejection_reason: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -69,6 +79,9 @@ class FighterPublic(BaseModel):
     wins: int
     losses: int
     draws: int
+    ktp_image_url: str | None = None
+    verification_status: str = "Awaiting Verification"
+    rejection_reason: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

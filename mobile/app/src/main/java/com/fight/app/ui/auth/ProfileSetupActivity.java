@@ -2,11 +2,14 @@ package com.fight.app.ui.auth;
 
 import android.app.DatePickerDialog;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -36,6 +39,8 @@ import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textview.MaterialTextView;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -99,6 +104,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
     private final Calendar birthCalendar = Calendar.getInstance();
     private final List<String> cityOptions = new ArrayList<>();
     private ActivityResultLauncher<String> imagePickerLauncher;
+    private String selectedKtpDataUrl;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -177,6 +183,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
                         ivPhotoPreview.setImageURI(uri);
                         ivPhotoPreview.setVisibility(View.VISIBLE);
                         ivDefaultCamera.setVisibility(View.GONE);
+                        selectedKtpDataUrl = encodeUriAsDataUrl(uri);
                     }
                 }
         );
@@ -184,6 +191,27 @@ public class ProfileSetupActivity extends AppCompatActivity {
         View.OnClickListener pickPhoto = v -> imagePickerLauncher.launch("image/*");
         btnUploadPhoto.setOnClickListener(pickPhoto);
         flPhotoPlaceholder.setOnClickListener(pickPhoto);
+    }
+
+    private String encodeUriAsDataUrl(Uri uri) {
+        try (InputStream is = getContentResolver().openInputStream(uri)) {
+            if (is == null) return null;
+            Bitmap raw = BitmapFactory.decodeStream(is);
+            if (raw == null) return null;
+            int maxDim = 640;
+            int w = raw.getWidth();
+            int h = raw.getHeight();
+            Bitmap scaled = raw;
+            if (w > maxDim || h > maxDim) {
+                float scale = Math.min((float) maxDim / w, (float) maxDim / h);
+                scaled = Bitmap.createScaledBitmap(raw, Math.round(w * scale), Math.round(h * scale), true);
+            }
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            scaled.compress(Bitmap.CompressFormat.JPEG, 70, baos);
+            return "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private void setupStep1() {
@@ -451,7 +479,8 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 losses,
                 draws,
                 payoutMethod,
-                TextUtils.isEmpty(payoutAccount) ? null : payoutAccount
+                TextUtils.isEmpty(payoutAccount) ? null : payoutAccount,
+                selectedKtpDataUrl
         );
 
         setLoading(true);

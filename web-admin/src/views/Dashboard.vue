@@ -10,11 +10,32 @@ const router = useRouter();
 const urgentBouts = ref(bouts.slice(0, 4));
 
 const recentLogs = [
-  { time: '14:22 WIB', text: 'Deposit Rp150.000 diverifikasi untuk Ardi Saputra (BT-2026-088)', type: 'escrow' },
+  { time: '14:22 WIB', text: 'Deposit Rp50.000 terverifikasi Midtrans untuk Ardi Saputra (BT-2026-088)', type: 'escrow' },
   { time: '13:50 WIB', text: 'Deni Southpaw mengajukan dokumen KTP & video sparring', type: 'fighter' },
-  { time: '11:15 WIB', text: 'Jadwal laga BT-2026-085 dikonfirmasi di GOR Pajajaran', type: 'bout' },
+  { time: '11:15 WIB', text: 'Jadwal laga BT-2026-085 dikonfirmasi di Baku Picah Neutral Octagon', type: 'bout' },
   { time: '09:30 WIB', text: 'Dispute DS-2026-012 dilaporkan oleh Galih Permana', type: 'dispute' },
 ];
+
+function openLogTarget(log) {
+  const routeMap = {
+    escrow: 'escrow',
+    fighter: 'fighters',
+    bout: 'bouts',
+    dispute: 'arbitration',
+  };
+  router.push({ name: routeMap[log.type] || 'dashboard' });
+}
+
+function openStatTarget(stat) {
+  const label = String(stat.label || '').toLowerCase();
+  if (label.includes('deposit') || label.includes('escrow')) {
+    router.push({ name: 'escrow' });
+  } else if (label.includes('bout')) {
+    router.push({ name: 'bouts' });
+  } else {
+    router.push({ name: 'fighters' });
+  }
+}
 </script>
 
 <template>
@@ -52,6 +73,8 @@ const recentLogs = [
         :value="s.value"
         :delta="s.delta"
         :tone="s.tone"
+        :clickable="true"
+        @click="openStatTarget(s)"
       />
     </section>
 
@@ -120,14 +143,19 @@ const recentLogs = [
         <div class="card feed-card">
           <div class="card__header">
             <h2 class="card__title">Log Aktivitas Operasional</h2>
-            <span class="live-dot" title="Live Event Feed"></span>
           </div>
 
           <div class="feed-list">
-            <div v-for="(log, idx) in recentLogs" :key="idx" class="feed-item">
+            <button
+              v-for="(log, idx) in recentLogs"
+              :key="idx"
+              type="button"
+              class="feed-item"
+              @click="openLogTarget(log)"
+            >
               <div class="feed-time">{{ log.time }}</div>
               <div class="feed-text">{{ log.text }}</div>
-            </div>
+            </button>
           </div>
         </div>
 
@@ -371,14 +399,6 @@ const recentLogs = [
   gap: 20px;
 }
 
-.live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff3333;
-  box-shadow: 0 0 8px #ff3333;
-}
-
 .feed-list {
   display: flex;
   flex-direction: column;
@@ -386,8 +406,19 @@ const recentLogs = [
 }
 
 .feed-item {
-  padding-bottom: 10px;
+  width: 100%;
+  background: transparent;
+  border: none;
   border-bottom: 1px solid #222222;
+  text-align: left;
+  cursor: pointer;
+  padding: 6px 8px 10px;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+
+.feed-item:hover {
+  background: #1e1e1e;
 }
 
 .feed-item:last-child {

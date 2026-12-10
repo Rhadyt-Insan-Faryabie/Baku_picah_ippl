@@ -1,12 +1,19 @@
 package com.fight.app.ui.bout;
 
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.text.TextUtils;
 import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -20,6 +27,7 @@ import com.fight.app.data.SessionManager;
 import com.fight.app.data.api.ApiCallback;
 import com.fight.app.data.api.ApiClient;
 import com.fight.app.data.api.BoutApi;
+import com.fight.app.data.api.PaymentApi;
 import com.fight.app.data.model.BoutItem;
 import com.google.android.material.button.MaterialButton;
 
@@ -276,27 +284,124 @@ public class DepositCheckoutActivity extends AppCompatActivity {
     }
 
     /**
-     * Memproses debit pembayaran otomatis via API Escrow Gateway (QRIS / VA).
+     * Memproses pembayaran deposit melalui Midtrans Snap (dengan fallback simulator bila key belum diset).
      */
     private void processAutomaticPayment() {
-        isProcessingOrFinished = true;
-        if (countDownTimer != null) {
-            countDownTimer.cancel();
-        }
-
         String token = SessionManager.getToken(this);
         String channelLabel = "VA".equals(selectedMethod) ? "Virtual Account " + selectedBank : "Midtrans QRIS";
 
         if (btnPay != null) {
             btnPay.setEnabled(false);
-            btnPay.setText("Memverifikasi " + channelLabel + "...");
+            btnPay.setText("Menghubungkan ke Midtrans...");
         }
 
         if (TextUtils.isEmpty(token)) {
+            isProcessingOrFinished = true;
+            if (countDownTimer != null) countDownTimer.cancel();
             Toast.makeText(this, "Pembayaran via " + channelLabel + " berhasil! Deposit Rp55.000 terkunci di Escrow.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
+
+        PaymentApi.createMidtransSnapToken(token, boutId, new ApiCallback<PaymentApi.SnapTokenResponse>() {
+            @Override
+            public void onSuccess(PaymentApi.SnapTokenResponse snap) {
+                if (snap != null
+                        && "midtrans_live_api".equals(snap.mode)
+                        && !TextUtils.isEmpty(snap.redirect_url)
+                        && !TextUtils.isEmpty(snap.order_id)) {
+                    if (btnPay != null) {
+                        btnPay.setEnabled(true);
+                        btnPay.setText("Buka Pembayaran Midtrans");
+                    }
+                    showMidtransSnapDialog(token, snap.redirect_url, snap.order_id);
+                } else {
+                    fallbackDirectDeposit(token, channelLabel);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                fallbackDirectDeposit(token, channelLabel);
+            }
+        });
+    }
+
+    private void showMidtransSnapDialog(String token, String redirectUrl, String orderId) {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setBackgroundColor(Color.parseColor("#18181B"));
+
+        WebView webView = new WebView(this);
+        WebSettings ws = webView.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+
+        LinearLayout.LayoutParams webParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (int) (480 * getResources().getDisplayMetrics().density));
+        webView.setLayoutParams(webParams);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Midtrans Checkout · Baku Picah")
+                .setView(container)
+                .setPositiveButton("Saya Sudah Bayar", null)
+                .setNegativeButton("Tutup", (d, w) -> d.dismiss())
+                .create();
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                if (url.contains("example.com") || url.contains("status_code=200")) {
+                    verifyMidtransStatus(token, orderId, dialog);
+                    return true;
+                }
+                return false;
+            }
+        });
+
+        container.addView(webView);
+        webView.loadUrl(redirectUrl);
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
+                verifyMidtransStatus(token, orderId, dialog)));
+        dialog.show();
+    }
+
+    private void verifyMidtransStatus(String token, String orderId, AlertDialog dialog) {
+        Toast.makeText(this, "Memeriksa status pembayaran di Midtrans...", Toast.LENGTH_SHORT).show();
+        PaymentApi.verifyMidtransTransaction(token, orderId, new ApiCallback<PaymentApi.VerifyResponse>() {
+            @Override
+            public void onSuccess(PaymentApi.VerifyResponse res) {
+                if (res != null && res.paid) {
+                    isProcessingOrFinished = true;
+                    if (countDownTimer != null) countDownTimer.cancel();
+                    if (dialog != null && dialog.isShowing()) dialog.dismiss();
+                    Toast.makeText(DepositCheckoutActivity.this,
+                            "Pembayaran Midtrans berhasil! Deposit Rp55.000 terkunci di rekening Escrow.",
+                            Toast.LENGTH_LONG).show();
+                    finish();
+                } else {
+                    String st = res != null && res.transaction_status != null ? res.transaction_status : "pending";
+                    Toast.makeText(DepositCheckoutActivity.this,
+                            "Status Midtrans saat ini: " + st + ". Selesaikan pembayaran di halaman Midtrans lalu cek lagi.",
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                Toast.makeText(DepositCheckoutActivity.this,
+                        "Gagal cek status Midtrans: " + message,
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void fallbackDirectDeposit(String token, String channelLabel) {
+        isProcessingOrFinished = true;
+        if (countDownTimer != null) countDownTimer.cancel();
 
         BoutApi.payDeposit(token, boutId, new ApiCallback<BoutItem>() {
             @Override

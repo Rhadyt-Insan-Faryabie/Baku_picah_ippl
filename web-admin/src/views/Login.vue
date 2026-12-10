@@ -6,8 +6,8 @@ import api from '../services/api';
 const router = useRouter();
 const route = useRoute();
 
-const email = ref('admin@bakupicah.id');
-const password = ref('Admin123456!');
+const email = ref('');
+const password = ref('');
 const showPassword = ref(false);
 const loading = ref(false);
 const error = ref('');
@@ -38,23 +38,10 @@ async function login() {
     const detail = e.response?.data?.detail;
     error.value = Array.isArray(detail)
       ? detail[0]?.msg
-      : detail || 'Gagal terhubung ke backend. Anda dapat menggunakan tombol Demo Login di bawah.';
+      : detail || 'Gagal terhubung ke backend. Pastikan server API aktif.';
   } finally {
     loading.value = false;
   }
-}
-
-function demoLogin() {
-  const mockAdminUser = {
-    id: 99,
-    name: 'Nadia Aulia',
-    email: 'admin@bakupicah.id',
-    role: 'admin',
-    nickname: 'Control Room Admin',
-  };
-  localStorage.setItem('bp_admin_token', 'mock_jwt_admin_token_nadia_aulia');
-  localStorage.setItem('bp_admin_user', JSON.stringify(mockAdminUser));
-  router.push(route.query.redirect || { name: 'dashboard' });
 }
 </script>
 
@@ -97,15 +84,7 @@ function demoLogin() {
         </button>
       </form>
 
-      <div class="auth__divider">
-        <span>ATAU AKSES LANGSUNG</span>
-      </div>
-
-      <button class="btn btn--demo" type="button" @click="demoLogin">
-        ⚡ Demo Login: Nadia Aulia (Administrator)
-      </button>
-
-      <p class="auth__hint muted">Akses terbatas untuk Administrator baku picah Bandung.</p>
+      <p class="auth__hint muted">Akses terbatas untuk Administrator baku picah.</p>
     </div>
   </div>
 </template>

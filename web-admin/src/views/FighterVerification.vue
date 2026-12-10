@@ -4,19 +4,75 @@ import StatusBadge from '../components/StatusBadge.vue';
 import { fighters as seed } from '../services/mockData.js';
 import api from '../services/api.js';
 
-const fightersList = ref([...seed]);
-const currentFilter = ref('Menunggu Verifikasi');
+const fightersList = ref(
+  seed.map((f) => ({
+    ...f,
+    status: f.status === 'Rejected' ? 'Banned' : 'Active',
+  })),
+);
+const currentFilter = ref('Semua');
 const searchQuery = ref('');
-const selectedFighter = ref(fightersList.value[1] || fightersList.value[0]);
-const rejectReason = ref('');
-const showRejectModal = ref(false);
+const selectedFighter = ref(fightersList.value[0]);
+const banReason = ref('');
+const showBanModal = ref(false);
+const previewDoc = ref(null);
 
-const filterTabs = [
-  { label: 'Semua', count: 128 },
-  { label: 'Menunggu Verifikasi', count: 12 },
-  { label: 'Terverifikasi', count: 112 },
-  { label: 'Ditolak', count: 4 },
-];
+function openDocumentPreview(type) {
+  if (!selectedFighter.value) return;
+  const f = selectedFighter.value;
+  if (type === 'ktp') {
+    const hasPhoto = Boolean(f.idCardUrl && (f.idCardUrl.startsWith('data:image') || f.idCardUrl.startsWith('http')));
+    previewDoc.value = {
+      title: 'Kartu Tanda Penduduk (KTP)',
+      icon: '🪪',
+      fighter: f.name,
+      imageUrl: hasPhoto ? f.idCardUrl : '',
+      fileUrl: hasPhoto ? 'Foto terunggah dari aplikasi mobile' : (f.idCardUrl || 'Belum diunggah'),
+      summary: 'Verifikasi identitas, usia minimal 18 tahun, dan kecocokan domisili.',
+      details: [
+        { label: 'Nama Sesuai KTP', value: f.name },
+        { label: 'Sasana / Kota', value: f.gym },
+        { label: 'Telepon Terdaftar', value: f.phone || '-' },
+      ],
+    };
+  } else if (type === 'medis') {
+    const hasPhoto = Boolean(f.medicalCertUrl && (f.medicalCertUrl.startsWith('data:image') || f.medicalCertUrl.startsWith('http')));
+    previewDoc.value = {
+      title: 'Surat / Keterangan Sehat (Opsional)',
+      icon: '🩺',
+      fighter: f.name,
+      imageUrl: hasPhoto ? f.medicalCertUrl : '',
+      optionalMedia: true,
+      fileUrl: hasPhoto ? 'Foto surat terunggah' : 'Tidak dilampirkan (Opsional)',
+      summary: 'Pernyataan petarung dalam kondisi sehat jasmani, tidak sedang cedera berat, dan siap tanding secara sportif (opsional lampirkan foto surat dokter).',
+      details: [
+        { label: 'Petarung', value: f.name },
+        { label: 'Kelas & Berat', value: `${f.weightClass} (${f.weightKg} kg)` },
+        { label: 'Status', value: f.status },
+      ],
+    };
+  } else {
+    previewDoc.value = {
+      title: 'Video Rekaman Sparring (Opsional)',
+      icon: '🎬',
+      fighter: f.name,
+      fileUrl: f.sparringVideoUrl || 'https://youtube.com',
+      isExternal: true,
+      summary: 'Video latihan atau sparring singkat (opsional) untuk membantu penilaian level petarung.',
+      details: [
+        { label: 'Petarung', value: f.name },
+        { label: 'Rekor', value: f.record },
+        { label: 'Tautan Video', value: f.sparringVideoUrl || '-' },
+      ],
+    };
+  }
+}
+
+const filterTabs = computed(() => [
+  { label: 'Semua', count: fightersList.value.length },
+  { label: 'Aktif', count: fightersList.value.filter((f) => f.status !== 'Banned').length },
+  { label: 'Dibanned', count: fightersList.value.filter((f) => f.status === 'Banned').length },
+]);
 
 async function loadRealFighters() {
   try {
@@ -30,14 +86,15 @@ async function loadRealFighters() {
         weightClass: f.weight_class || 'Catchweight',
         weightKg: f.weight_kg || 70,
         record: `${f.wins || 0}-${f.losses || 0}-${f.draws || 0}`,
-        status: 'Awaiting Verification',
-        idCardUrl: '/mock/ktp_rambo.jpg',
+        status: f.verification_status === 'Banned' ? 'Banned' : 'Active',
+        banReason: f.rejection_reason || '',
+        idCardUrl: f.ktp_image_url || '',
         medicalCertUrl: '/mock/med_rambo.pdf',
         sparringVideoUrl: 'https://youtube.com',
         joinedDate: '2026-11-20',
         phone: '0812-3456-7890',
       }));
-      fightersList.value = [...mapped, ...seed];
+      fightersList.value = [...mapped, ...seed.map((f) => ({ ...f, status: f.status === 'Rejected' ? 'Banned' : 'Active' }))];
       selectedFighter.value = fightersList.value[0];
     }
   } catch (err) {
@@ -52,9 +109,8 @@ onMounted(() => {
 const filteredFighters = computed(() => {
   return fightersList.value.filter((f) => {
     // Tab filter
-    if (currentFilter.value === 'Menunggu Verifikasi' && f.status !== 'Awaiting Verification') return false;
-    if (currentFilter.value === 'Terverifikasi' && f.status !== 'Verified') return false;
-    if (currentFilter.value === 'Ditolak' && f.status !== 'Rejected') return false;
+    if (currentFilter.value === 'Aktif' && f.status === 'Banned') return false;
+    if (currentFilter.value === 'Dibanned' && f.status !== 'Banned') return false;
 
     // Search query
     if (!searchQuery.value) return true;
@@ -71,24 +127,41 @@ function selectFighter(fighter) {
   selectedFighter.value = fighter;
 }
 
-function approveFighter() {
+async function unbanFighter() {
   if (!selectedFighter.value) return;
-  selectedFighter.value.status = 'Verified';
-  const idx = fightersList.value.findIndex((f) => f.id === selectedFighter.value.id);
+  const target = selectedFighter.value;
+  try {
+    await api.post(`/fighters/${target.id}/unban`);
+  } catch (err) {
+    console.warn('API unban fallback local:', err.message);
+  }
+  target.status = 'Active';
+  target.banReason = '';
+  const idx = fightersList.value.findIndex((f) => f.id === target.id);
   if (idx !== -1) {
-    fightersList.value[idx].status = 'Verified';
+    fightersList.value[idx].status = 'Active';
+    fightersList.value[idx].banReason = '';
   }
 }
 
-function confirmReject() {
-  if (!selectedFighter.value || !rejectReason.value.trim()) return;
-  selectedFighter.value.status = 'Rejected';
-  const idx = fightersList.value.findIndex((f) => f.id === selectedFighter.value.id);
-  if (idx !== -1) {
-    fightersList.value[idx].status = 'Rejected';
+async function confirmBan() {
+  if (!selectedFighter.value || !banReason.value.trim()) return;
+  const target = selectedFighter.value;
+  const reason = banReason.value.trim();
+  try {
+    await api.post(`/fighters/${target.id}/ban`, { reason });
+  } catch (err) {
+    console.warn('API ban fallback local:', err.message);
   }
-  showRejectModal.value = false;
-  rejectReason.value = '';
+  target.status = 'Banned';
+  target.banReason = reason;
+  const idx = fightersList.value.findIndex((f) => f.id === target.id);
+  if (idx !== -1) {
+    fightersList.value[idx].status = 'Banned';
+    fightersList.value[idx].banReason = reason;
+  }
+  showBanModal.value = false;
+  banReason.value = '';
 }
 </script>
 
@@ -97,8 +170,8 @@ function confirmReject() {
     <!-- Header & Filter Tabs (Figma 3:1472) -->
     <div class="fv__header">
       <div>
-        <h1 class="fv__title">Verifikasi Fighter</h1>
-        <p class="fv__subtitle muted">Tinjau kelengkapan berkas identitas, surat sehat medis, dan bukti keahlian petarung</p>
+        <h1 class="fv__title">Manajemen &amp; Berkas Fighter</h1>
+        <p class="fv__subtitle muted">Periksa berkas identitas petarung amatir serta kelola status aktif atau ban akun</p>
       </div>
 
       <div class="fv__search">
@@ -164,12 +237,11 @@ function confirmReject() {
                   <span
                     class="badge"
                     :class="{
-                      'badge--success': f.status === 'Verified',
-                      'badge--warning': f.status === 'Awaiting Verification',
-                      'badge--danger': f.status === 'Rejected',
+                      'badge--success': f.status !== 'Banned',
+                      'badge--danger': f.status === 'Banned',
                     }"
                   >
-                    {{ f.status === 'Verified' ? 'Terverifikasi' : f.status === 'Awaiting Verification' ? 'Menunggu Review' : 'Ditolak' }}
+                    {{ f.status === 'Banned' ? 'Dibanned' : 'Aktif' }}
                   </span>
                 </td>
                 <td>
@@ -236,22 +308,22 @@ function confirmReject() {
               <div class="doc-icon">🪪</div>
               <div>
                 <div class="doc-name">Kartu Tanda Penduduk (KTP)</div>
-                <div class="doc-meta muted">Verifikasi usia >= 18 tahun & domisili Bandung</div>
+                <div class="doc-meta muted">Verifikasi usia >= 18 tahun &amp; domisili Indonesia</div>
               </div>
             </div>
-            <a href="javascript:void(0)" class="doc-link">Pratinjau KTP ↗</a>
+            <button type="button" class="doc-link doc-link--btn" @click="openDocumentPreview('ktp')">Pratinjau KTP ↗</button>
           </div>
 
-          <!-- Medical Certificate Card -->
+          <!-- Medical Readiness Card -->
           <div class="doc-card">
             <div class="doc-card__info">
               <div class="doc-icon">🩺</div>
               <div>
-                <div class="doc-name">Surat Keterangan Sehat Medis</div>
-                <div class="doc-meta muted">Bebas penyakit jantung & cidera fatal (Maks 30 hari)</div>
+                <div class="doc-name">Pernyataan Kondisi Sehat</div>
+                <div class="doc-meta muted">Sehat jasmani, tidak cedera berat &amp; siap tanding (tanpa surat lab)</div>
               </div>
             </div>
-            <a href="javascript:void(0)" class="doc-link">Lihat Surat ↗</a>
+            <button type="button" class="doc-link doc-link--btn" @click="openDocumentPreview('medis')">Lihat Detail ↗</button>
           </div>
 
           <!-- Sparring Video Card -->
@@ -259,48 +331,89 @@ function confirmReject() {
             <div class="doc-card__info">
               <div class="doc-icon">🎬</div>
               <div>
-                <div class="doc-name">Video Rekaman Sparring</div>
-                <div class="doc-meta muted">Bukti kesiapan bertanding & teknik dasar beladiri</div>
+                <div class="doc-name">Video Sparring / Latihan (Opsional)</div>
+                <div class="doc-meta muted">Bukti teknik dasar atau latihan singkat jika tersedia</div>
               </div>
             </div>
-            <a :href="selectedFighter.sparringVideoUrl" target="_blank" class="doc-link">Buka Video ↗</a>
+            <button type="button" class="doc-link doc-link--btn" @click="openDocumentPreview('video')">Buka Video ↗</button>
           </div>
         </div>
 
         <!-- Action CTAs -->
         <div class="detail__actions">
           <button
+            v-if="selectedFighter.status === 'Banned'"
             class="btn btn--primary btn--full"
-            :disabled="selectedFighter.status === 'Verified'"
-            @click="approveFighter"
+            @click="unbanFighter"
           >
-            {{ selectedFighter.status === 'Verified' ? '✓ Telah Terverifikasi' : 'Setujui & Verifikasi Fighter' }}
+            Buka Ban (Aktifkan Kembali)
           </button>
           <button
+            v-else
             class="btn btn--danger btn--full"
-            :disabled="selectedFighter.status === 'Rejected'"
-            @click="showRejectModal = true"
+            @click="showBanModal = true"
           >
-            Tolak Dokumen
+            Ban Petarung
           </button>
         </div>
       </aside>
     </div>
 
-    <!-- Reject Reason Modal -->
-    <div v-if="showRejectModal" class="modal-backdrop" @click="showRejectModal = false">
+    <!-- Ban Reason Modal -->
+    <div v-if="showBanModal" class="modal-backdrop" @click="showBanModal = false">
       <div class="modal-card" @click.stop>
-        <h2 class="modal-title">Tolak Verifikasi Dokumen</h2>
-        <p class="modal-desc muted">Tuliskan alasan penolakan agar petarung dapat mengunggah ulang dokumen yang valid.</p>
+        <h2 class="modal-title">Ban Akun Petarung</h2>
+        <p class="modal-desc muted">Tuliskan alasan pelanggaran agar petarung tidak bisa login atau mengikuti laga.</p>
         <textarea
-          v-model="rejectReason"
+          v-model="banReason"
           rows="4"
           class="modal-textarea"
-          placeholder="Contoh: Surat keterangan sehat medis sudah kedaluwarsa lebih dari 30 hari..."
+          placeholder="Contoh: Identitas KTP palsu, usia di bawah 18 tahun, atau pelanggaran sportivitas..."
         ></textarea>
         <div class="modal-actions">
-          <button class="btn btn--secondary" @click="showRejectModal = false">Batal</button>
-          <button class="btn btn--danger" @click="confirmReject">Konfirmasi Penolakan</button>
+          <button class="btn btn--secondary" @click="showBanModal = false">Batal</button>
+          <button class="btn btn--danger" @click="confirmBan">Konfirmasi Ban Petarung</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Document Preview Modal -->
+    <div v-if="previewDoc" class="modal-backdrop" @click="previewDoc = null">
+      <div class="modal-card" @click.stop>
+        <h2 class="modal-title">{{ previewDoc.icon }} {{ previewDoc.title }}</h2>
+        <p class="modal-desc muted">{{ previewDoc.summary }}</p>
+
+        <div class="doc-preview-box">
+          <div v-if="previewDoc.imageUrl" class="doc-preview-media">
+            <img :src="previewDoc.imageUrl" :alt="previewDoc.title" class="doc-preview-img" />
+          </div>
+          <div v-else-if="previewDoc.optionalMedia" class="doc-preview-empty muted">
+            Tidak melampirkan foto surat sehat (bersifat opsional untuk petarung amatir).
+          </div>
+          <div v-else-if="previewDoc.title.includes('KTP')" class="doc-preview-empty muted">
+            Foto KTP belum diunggah oleh petarung ini.
+          </div>
+          <div v-for="d in previewDoc.details" :key="d.label" class="doc-preview-row">
+            <span class="muted">{{ d.label }}</span>
+            <strong>{{ d.value }}</strong>
+          </div>
+          <div class="doc-preview-row">
+            <span class="muted">Lokasi Berkas</span>
+            <span class="doc-preview-path">{{ previewDoc.fileUrl }}</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn--secondary" @click="previewDoc = null">Tutup</button>
+          <a
+            v-if="previewDoc.isExternal"
+            :href="previewDoc.fileUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--primary"
+          >
+            Buka Tautan Video ↗
+          </a>
         </div>
       </div>
     </div>
@@ -312,6 +425,62 @@ function confirmReject() {
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.doc-link--btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.doc-preview-box {
+  background: #141414;
+  border: 1px solid #2c2c2c;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.doc-preview-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.doc-preview-path {
+  font-family: monospace;
+  font-size: 12px;
+  color: #a3a3a3;
+}
+
+.doc-preview-media {
+  margin-bottom: 6px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #2e2e2e;
+  background: #0d0d0d;
+}
+
+.doc-preview-img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  display: block;
+}
+
+.doc-preview-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  border: 1px dashed #333333;
+  border-radius: 8px;
+  margin-bottom: 6px;
 }
 
 .fv__header {

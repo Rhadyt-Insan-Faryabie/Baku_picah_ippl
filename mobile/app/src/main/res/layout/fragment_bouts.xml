@@ -551,7 +551,7 @@
                         style="@style/TextAppearance.BP.Login.Small"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Jaminan Escrow: Rp150.000 · Dikembalikan ke saldo akun"
+                        android:text="Jaminan Escrow: Rp50.000 · Dikembalikan otomatis"
                         android:textColor="@color/bp_login_muted"
                         android:textSize="12sp" />
                 </LinearLayout>

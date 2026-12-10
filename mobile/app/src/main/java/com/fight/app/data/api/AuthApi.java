@@ -17,6 +17,15 @@ public final class AuthApi {
                 AuthResponse.class, callback);
     }
 
+    public static void loginWithGoogle(String email, String fullName, ApiCallback<AuthResponse> callback) {
+        java.util.Map<String, Object> body = new java.util.HashMap<>();
+        body.put("email", email);
+        if (fullName != null && !fullName.trim().isEmpty()) {
+            body.put("full_name", fullName.trim());
+        }
+        ApiClient.post("/auth/google", body, null, AuthResponse.class, callback);
+    }
+
     public static void register(RegisterRequest body, ApiCallback<AuthResponse> callback) {
         ApiClient.post("/auth/register", body, null, AuthResponse.class, callback);
     }

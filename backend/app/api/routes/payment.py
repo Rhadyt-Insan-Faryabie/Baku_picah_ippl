@@ -178,6 +178,30 @@ def create_midtrans_snap_token(
         }
 
 
+def _mark_bout_deposit_paid_from_order_id(db: Session, order_id: str) -> Bout | None:
+    """Parse BP-BOUT-{id}-{ROLE}-{timestamp} and mark the matching fighter deposit as paid."""
+    parts = (order_id or "").split("-")
+    if len(parts) >= 4 and parts[0] == "BP" and parts[1] == "BOUT":
+        try:
+            bout_id = int(parts[2])
+        except ValueError:
+            return None
+        role = parts[3].upper()
+        bout = db.get(Bout, bout_id)
+        if not bout:
+            return None
+        if role == "CHALLENGER":
+            bout.challenger_deposit_paid = True
+        elif role == "OPPONENT":
+            bout.opponent_deposit_paid = True
+        if bout.challenger_deposit_paid and bout.opponent_deposit_paid:
+            bout.status = AWAITING_ADMIN
+        db.commit()
+        db.refresh(bout)
+        return bout
+    return None
+
+
 @router.post("/midtrans/notification")
 def midtrans_notification_webhook(
     payload: Dict[str, Any],
@@ -192,24 +216,61 @@ def midtrans_notification_webhook(
         if fraud_status == "challenge":
             return {"status": "challenge"}
 
-        parts = order_id.split("-")
-        # Format: BP-BOUT-{id}-{ROLE}-{timestamp}
-        if len(parts) >= 4 and parts[1] == "BOUT":
-            bout_id = int(parts[2])
-            role = parts[3].upper()
-            bout = db.get(Bout, bout_id)
-            if bout:
-                if role == "CHALLENGER":
-                    bout.challenger_deposit_paid = True
-                elif role == "OPPONENT":
-                    bout.opponent_deposit_paid = True
-
-                if bout.challenger_deposit_paid and bout.opponent_deposit_paid:
-                    bout.status = AWAITING_ADMIN
-                db.commit()
-                return {"status": "ok", "message": "Deposit marked as paid via Midtrans"}
+        bout = _mark_bout_deposit_paid_from_order_id(db, order_id)
+        if bout:
+            return {"status": "ok", "message": "Deposit marked as paid via Midtrans"}
 
     return {"status": "received", "transaction_status": transaction_status}
+
+
+@router.post("/midtrans/verify/{order_id}")
+def verify_midtrans_transaction(
+    order_id: str,
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Verify Midtrans transaction status directly via Midtrans API and mark deposit paid when settled."""
+    status_base = (
+        "https://api.midtrans.com/v2"
+        if settings.midtrans_is_production
+        else "https://api.sandbox.midtrans.com/v2"
+    )
+    auth_header = "Basic " + base64.b64encode(f"{settings.midtrans_server_key}:".encode()).decode()
+
+    try:
+        req = urllib.request.Request(
+            f"{status_base}/{order_id}/status",
+            headers={
+                "Accept": "application/json",
+                "Authorization": auth_header,
+            },
+            method="GET",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode())
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Gagal memeriksa status Midtrans: {exc}",
+        )
+
+    tx_status = str(data.get("transaction_status", "")).lower()
+    fraud_status = str(data.get("fraud_status", "")).lower()
+    if tx_status in ("capture", "settlement") and fraud_status != "challenge":
+        _mark_bout_deposit_paid_from_order_id(db, order_id)
+        return {
+            "paid": True,
+            "order_id": order_id,
+            "transaction_status": tx_status,
+            "payment_type": data.get("payment_type"),
+        }
+
+    return {
+        "paid": False,
+        "order_id": order_id,
+        "transaction_status": tx_status or "pending",
+        "payment_type": data.get("payment_type"),
+    }
 
 
 @router.post("/webhook")
@@ -313,17 +374,17 @@ def get_automatic_escrow_ledger(
             if not paid or not fighter:
                 continue
             disp_amount = base_amount
-            auto_status = "Terkunci Otomatis (Escrow)"
+            auto_status = "Deposit Ditahan"
             if b.escrow_refunded:
                 if b.no_show_fighter_id:
                     if fighter.id == b.no_show_fighter_id:
                         disp_amount = base_amount // 2
-                        auto_status = "Auto-Refund 50% (No-Show)"
+                        auto_status = "Dikembalikan 50% (No-Show)"
                     else:
                         disp_amount = base_amount + (base_amount // 2 if both_paid else 0)
-                        auto_status = "Auto-Refund 150% (Kompensasi)"
+                        auto_status = "Kompensasi 150%"
                 else:
-                    auto_status = "Auto-Refunded"
+                    auto_status = "Dikembalikan"
 
             ledger.append({
                 "id": f"ESC-{b.id}{suffix}",

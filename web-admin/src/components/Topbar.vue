@@ -1,13 +1,132 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { useRouter } from 'vue-router';
+import Modal from './Modal.vue';
+import api from '../services/api';
+import { escrows as escrowSeed } from '../services/mockData';
 
 defineProps({
   title: { type: String, default: '' },
 });
 defineEmits(['toggle-sidebar', 'logout']);
 
+const router = useRouter();
 const searchQuery = ref('');
 const currentTime = ref('');
+
+const showDateModal = ref(false);
+const loadingTx = ref(false);
+const transactions = ref([]);
+
+const showNotifModal = ref(false);
+const loadingNotif = ref(false);
+const notifications = ref([]);
+const hasUnreadNotif = ref(true);
+
+const showAdminModal = ref(false);
+const adminProfile = computed(() => {
+  try {
+    return JSON.parse(localStorage.getItem('bp_admin_user') || '{}');
+  } catch (e) {
+    return {};
+  }
+});
+const apiBaseUrl = api.defaults.baseURL || 'http://localhost:8000/api';
+
+async function loadNotifications() {
+  loadingNotif.value = true;
+  const items = [];
+  try {
+    const [boutsRes, reportsRes] = await Promise.allSettled([
+      api.get('/bout/'),
+      api.get('/reports/'),
+    ]);
+
+    if (boutsRes.status === 'fulfilled' && Array.isArray(boutsRes.value.data)) {
+      boutsRes.value.data
+        .filter((b) => String(b.status || '').toLowerCase() === 'awaiting_admin')
+        .forEach((b) => {
+          items.push({
+            id: `bout-${b.id}`,
+            title: `Bout #${b.id} menunggu verifikasi admin`,
+            desc: `${b.location || 'Arena Netral'} · Kedua deposit lunas`,
+            routeName: 'bouts',
+            tone: 'warning',
+          });
+        });
+    }
+
+    if (reportsRes.status === 'fulfilled' && Array.isArray(reportsRes.value.data)) {
+      reportsRes.value.data
+        .filter((r) => String(r.status || '').toLowerCase() === 'pending')
+        .forEach((r) => {
+          items.push({
+            id: `report-${r.id}`,
+            title: `Laporan baru: ${r.reason || 'Pelanggaran'}`,
+            desc: `Severity: ${r.severity || 'Medium'} · Perlu ditinjau`,
+            routeName: 'moderation',
+            tone: 'danger',
+          });
+        });
+    }
+  } finally {
+    notifications.value = items;
+    loadingNotif.value = false;
+  }
+}
+
+function openNotifModal() {
+  showNotifModal.value = true;
+  hasUnreadNotif.value = false;
+  loadNotifications();
+}
+
+function openNotifRoute(routeName) {
+  showNotifModal.value = false;
+  router.push({ name: routeName });
+}
+
+function getTodayIsoDate() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+const selectedDate = ref(getTodayIsoDate());
+
+function toLocalDateKey(value) {
+  if (!value) return '';
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return String(value).slice(0, 10);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+const transactionsOnDate = computed(() =>
+  transactions.value.filter((item) => toLocalDateKey(item.date) === selectedDate.value),
+);
+
+async function openDateModal() {
+  showDateModal.value = true;
+  loadingTx.value = true;
+  try {
+    const res = await api.get('/payment/escrow-ledger');
+    transactions.value = Array.isArray(res.data) ? res.data : [];
+  } catch (e) {
+    transactions.value = [...escrowSeed];
+  } finally {
+    loadingTx.value = false;
+  }
+}
+
+function goToEscrow() {
+  showDateModal.value = false;
+  router.push({ name: 'escrow' });
+}
 
 function updateClock() {
   const now = new Date();
@@ -60,13 +179,17 @@ onUnmounted(() => {
           class="search-input"
           placeholder="Cari fighter, ID bout, atau transaksi…"
         />
-        <span class="search-shortcut">Ctrl K</span>
       </div>
     </div>
 
     <div class="topbar__right">
-      <!-- Live Date & Clock Pill -->
-      <div class="date-pill">
+      <!-- Live Date & Clock Pill (Clickable Date Transaction Inspector) -->
+      <button
+        type="button"
+        class="date-pill"
+        title="Klik untuk pilih tanggal & lihat transaksi"
+        @click="openDateModal"
+      >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
           <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -74,22 +197,27 @@ onUnmounted(() => {
           <line x1="3" y1="10" x2="21" y2="10"></line>
         </svg>
         <span>{{ currentTime || '16 Oktober 2026 · 14:32 WIB' }}</span>
-      </div>
+      </button>
 
       <!-- Admin Status Pill -->
-      <div class="admin-badge">
+      <button
+        type="button"
+        class="admin-badge"
+        title="Lihat profil & status sesi admin"
+        @click="showAdminModal = true"
+      >
         <span class="admin-badge__dot"></span>
         <span>ADMIN</span>
-      </div>
+      </button>
 
       <!-- Notifications Bell -->
-      <button class="btn-icon" title="Notifikasi Baru">
+      <button type="button" class="btn-icon" title="Notifikasi Baru" @click="openNotifModal">
         <div class="bell-wrapper">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
           </svg>
-          <span class="notification-badge"></span>
+          <span v-if="hasUnreadNotif" class="notification-badge"></span>
         </div>
       </button>
 
@@ -98,6 +226,142 @@ onUnmounted(() => {
         Keluar
       </button>
     </div>
+
+    <Modal
+      :open="showDateModal"
+      title="Transaksi Berdasarkan Tanggal"
+      @close="showDateModal = false"
+    >
+    <div class="date-modal">
+      <div class="date-modal__controls">
+        <label class="date-modal__label" for="topbar-date-picker">Pilih Tanggal</label>
+        <div class="date-modal__input-row">
+          <input
+            id="topbar-date-picker"
+            v-model="selectedDate"
+            type="date"
+            class="date-modal__input"
+          />
+          <button
+            type="button"
+            class="btn btn--ghost date-modal__today"
+            @click="selectedDate = getTodayIsoDate()"
+          >
+            Hari Ini
+          </button>
+        </div>
+      </div>
+
+      <p class="date-modal__summary">
+        <span v-if="loadingTx">Memuat transaksi...</span>
+        <span v-else>
+          Ditemukan <strong>{{ transactionsOnDate.length }}</strong> transaksi pada <strong>{{ selectedDate }}</strong>
+        </span>
+      </p>
+
+      <div v-if="!loadingTx && transactionsOnDate.length === 0" class="date-modal__empty">
+        Tidak ada transaksi deposit/escrow pada tanggal ini.
+      </div>
+
+      <div v-else class="date-modal__list">
+        <div v-for="tx in transactionsOnDate" :key="tx.id" class="date-modal__item">
+          <div class="date-modal__item-top">
+            <span class="date-modal__id">{{ tx.id }} · {{ tx.boutId }}</span>
+            <span class="date-modal__amount">{{ tx.amount }}</span>
+          </div>
+          <div class="date-modal__fighter">{{ tx.fighterName }}</div>
+          <div class="date-modal__meta">
+            <span>{{ tx.method }}</span>
+            <span>{{ tx.status }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <template #footer>
+      <button type="button" class="btn btn--ghost" @click="showDateModal = false">Tutup</button>
+      <button type="button" class="btn btn--primary" @click="goToEscrow">Buka Escrow Ledger</button>
+    </template>
+  </Modal>
+
+  <Modal
+    :open="showNotifModal"
+    title="Notifikasi Operasional"
+    @close="showNotifModal = false"
+  >
+    <div class="date-modal">
+      <p class="date-modal__summary">
+        <span v-if="loadingNotif">Memeriksa antrean verifikasi &amp; laporan...</span>
+        <span v-else>
+          Ada <strong>{{ notifications.length }}</strong> item yang perlu perhatian admin
+        </span>
+      </p>
+
+      <div v-if="!loadingNotif && notifications.length === 0" class="date-modal__empty">
+        Semua aman! Tidak ada bout menunggu verifikasi atau laporan pending saat ini.
+      </div>
+
+      <div v-else class="date-modal__list">
+        <button
+          v-for="n in notifications"
+          :key="n.id"
+          type="button"
+          class="date-modal__item notif-item"
+          @click="openNotifRoute(n.routeName)"
+        >
+          <div class="date-modal__item-top">
+            <span class="date-modal__fighter">{{ n.title }}</span>
+            <span class="notif-link">Buka →</span>
+          </div>
+          <div class="date-modal__meta">
+            <span>{{ n.desc }}</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <template #footer>
+      <button type="button" class="btn btn--ghost" @click="showNotifModal = false">Tutup</button>
+    </template>
+  </Modal>
+
+  <Modal
+    :open="showAdminModal"
+    title="Profil &amp; Sesi Administrator"
+    @close="showAdminModal = false"
+  >
+    <div class="date-modal">
+      <div class="date-modal__item">
+        <div class="date-modal__item-top">
+          <span class="date-modal__id">Nama Admin</span>
+          <span class="date-modal__fighter">{{ adminProfile.full_name || adminProfile.name || 'Administrator' }}</span>
+        </div>
+      </div>
+      <div class="date-modal__item">
+        <div class="date-modal__item-top">
+          <span class="date-modal__id">Email</span>
+          <span class="date-modal__fighter">{{ adminProfile.email || 'admin@bakupicah.id' }}</span>
+        </div>
+      </div>
+      <div class="date-modal__item">
+        <div class="date-modal__item-top">
+          <span class="date-modal__id">Role &amp; Sesi</span>
+          <span class="date-modal__amount">{{ (adminProfile.role || 'admin').toUpperCase() }} · AKTIF</span>
+        </div>
+      </div>
+      <div class="date-modal__item">
+        <div class="date-modal__item-top">
+          <span class="date-modal__id">Backend API</span>
+          <span class="date-modal__meta">{{ apiBaseUrl }}</span>
+        </div>
+      </div>
+    </div>
+
+    <template #footer>
+      <button type="button" class="btn btn--ghost" @click="showAdminModal = false">Tutup</button>
+      <button type="button" class="btn btn--primary" @click="showAdminModal = false; $emit('logout')">Keluar Sesi</button>
+    </template>
+  </Modal>
   </header>
 </template>
 
@@ -183,17 +447,6 @@ onUnmounted(() => {
   color: #707070;
 }
 
-.search-shortcut {
-  font-size: 10px;
-  font-weight: 600;
-  color: #666666;
-  background: #1e1e1e;
-  border: 1px solid #333333;
-  padding: 2px 6px;
-  border-radius: 4px;
-  white-space: nowrap;
-}
-
 .topbar__right {
   display: flex;
   align-items: center;
@@ -210,6 +463,141 @@ onUnmounted(() => {
   padding: 6px 12px;
   border-radius: 6px;
   border: 1px solid #2b2b2b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.date-pill:hover {
+  color: #f5f5f5;
+  border-color: #4a4a4a;
+  background: #252525;
+}
+
+.date-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.date-modal__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.date-modal__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b5b5b5;
+}
+
+.date-modal__input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.date-modal__input {
+  flex: 1;
+  background: #141414;
+  border: 1px solid #333333;
+  color: #f5f5f5;
+  color-scheme: dark;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.date-modal__input::-webkit-calendar-picker-indicator {
+  opacity: 0.9;
+  cursor: pointer;
+}
+
+.date-modal__today {
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.date-modal__summary {
+  margin: 0;
+  font-size: 12.5px;
+  color: #b5b5b5;
+}
+
+.date-modal__empty {
+  padding: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: #888888;
+  background: #141414;
+  border: 1px dashed #303030;
+  border-radius: 8px;
+}
+
+.date-modal__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.date-modal__item {
+  background: #141414;
+  border: 1px solid #2c2c2c;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.date-modal__item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+.date-modal__id {
+  color: #a0a0a0;
+  font-weight: 600;
+}
+
+.date-modal__amount {
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.date-modal__fighter {
+  color: #f5f5f5;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.date-modal__meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #8a8a8a;
+}
+
+.notif-item {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.notif-item:hover {
+  border-color: #8a0303;
+  background: #1b1b1b;
+}
+
+.notif-link {
+  color: #f87171;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .admin-badge {
@@ -224,6 +612,14 @@ onUnmounted(() => {
   letter-spacing: 0.1em;
   padding: 5px 10px;
   border-radius: 6px;
+  user-select: none;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-badge:hover {
+  background: rgba(179, 0, 0, 0.28);
+  border-color: #b30000;
 }
 
 .admin-badge__dot {

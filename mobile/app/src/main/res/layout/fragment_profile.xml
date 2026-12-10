@@ -472,7 +472,7 @@
                         style="@style/TextAppearance.BP.Login.Body"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Rp150.000 · Dikembalikan"
+                        android:text="Rp50.000 · Dikembalikan"
                         android:textSize="12sp"
                         app:fontFamily="@font/inter_semibold" />
                 </LinearLayout>

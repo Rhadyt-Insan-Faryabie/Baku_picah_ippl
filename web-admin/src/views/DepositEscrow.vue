@@ -3,24 +3,60 @@ import { ref, computed, onMounted } from 'vue';
 import { escrows as seed } from '../services/mockData.js';
 import api from '../services/api.js';
 
-const escrowsList = ref([...seed]);
+const escrowsList = ref([]);
 const filter = ref('Semua');
 const selectedReceipt = ref(null);
+const loading = ref(false);
 
-const filters = ['Semua', 'Terkunci Otomatis (Escrow)', 'Auto-Refunded', 'Auto-Refund 50% (No-Show)', 'Auto-Refund 150% (Kompensasi)'];
+const filters = ['Semua', 'Deposit Ditahan', 'Dikembalikan', 'Dikembalikan 50% (No-Show)', 'Kompensasi 150%'];
+
+function parseRupiah(val) {
+  const num = Number(String(val || '0').replace(/[^0-9]/g, ''));
+  return Number.isNaN(num) ? 0 : num;
+}
+
+function formatRupiah(num) {
+  return 'Rp' + Number(num || 0).toLocaleString('id-ID');
+}
+
+const escrowStats = computed(() => {
+  const locked = escrowsList.value.filter((e) => e.status === 'Deposit Ditahan');
+  const refunded = escrowsList.value.filter((e) => e.status === 'Dikembalikan' || e.status === 'Dikembalikan 50% (No-Show)' || e.status === 'Kompensasi 150%');
+  const noShow = escrowsList.value.filter((e) => String(e.status || '').includes('No-Show') || String(e.status || '').includes('Kompensasi'));
+
+  const lockedTotal = locked.reduce((acc, item) => acc + parseRupiah(item.amount), 0);
+  const refundedTotal = refunded.reduce((acc, item) => acc + parseRupiah(item.amount), 0);
+
+  return {
+    lockedCount: locked.length,
+    lockedTotal: formatRupiah(lockedTotal),
+    refundedCount: refunded.length,
+    refundedTotal: formatRupiah(refundedTotal),
+    noShowCount: noShow.length,
+  };
+});
 
 async function loadRealEscrows() {
+  loading.value = true;
   try {
     const res = await api.get('/payment/escrow-ledger');
-    if (res.data && res.data.length > 0) {
+    if (Array.isArray(res.data)) {
       escrowsList.value = res.data.map((item) => ({
         ...item,
-        date: new Date(item.date).toLocaleString('id-ID'),
-        receiptUrl: '/mock/receipt_rambo.jpg',
+        date: item.date ? new Date(item.date).toLocaleString('id-ID') : '-',
       }));
     }
   } catch (err) {
-    console.warn('Menggunakan data mock escrow:', err.message);
+    console.warn('Menggunakan data fallback escrow:', err.message);
+    escrowsList.value = seed.map((item) => ({
+      ...item,
+      amount: 'Rp50.000',
+      method: 'Midtrans QRIS / VA Otomatis',
+      payoutTarget: 'QRIS / Rekening Terdaftar',
+      status: item.status || 'Deposit Ditahan',
+    }));
+  } finally {
+    loading.value = false;
   }
 }
 
@@ -33,18 +69,8 @@ const filteredEscrows = computed(() => {
   return escrowsList.value.filter((e) => e.status === filter.value);
 });
 
-function openReceipt(item) {
+function openDetail(item) {
   selectedReceipt.value = item;
-}
-
-function verifyDeposit(item) {
-  item.status = 'Verified';
-  selectedReceipt.value = null;
-}
-
-function releaseDeposit(item) {
-  item.status = 'Dicairkan';
-  selectedReceipt.value = null;
 }
 </script>
 
@@ -63,27 +89,27 @@ function releaseDeposit(item) {
       </button>
     </div>
 
-    <!-- Escrow Summary Cards (Figma 3:1905) -->
+    <!-- Escrow Summary Cards -->
     <div class="escrow__stats grid">
       <div class="stat-box">
         <div class="stat-box__label">TOTAL ESCROW DITAHAN</div>
-        <div class="stat-box__val text-danger">Rp3.600.000</div>
-        <div class="stat-box__sub muted">12 laga aktif dalam sistem</div>
+        <div class="stat-box__val text-danger">{{ escrowStats.lockedTotal }}</div>
+        <div class="stat-box__sub muted">{{ escrowStats.lockedCount }} deposit aktif terkunci otomatis</div>
       </div>
       <div class="stat-box">
-        <div class="stat-box__label">MENUNGGU VERIFIKASI</div>
-        <div class="stat-box__val text-warning">2 Bukti</div>
-        <div class="stat-box__sub muted">Segera cocokan dengan mutasi</div>
+        <div class="stat-box__label">AUTO-REFUND SELESAI</div>
+        <div class="stat-box__val text-success">{{ escrowStats.refundedTotal }}</div>
+        <div class="stat-box__sub muted">{{ escrowStats.refundedCount }} pencairan otomatis selesai</div>
       </div>
       <div class="stat-box">
-        <div class="stat-box__label">SIAP DICAIRKAN</div>
-        <div class="stat-box__val text-success">Rp600.000</div>
-        <div class="stat-box__sub muted">2 laga selesai tanpa sengketa</div>
+        <div class="stat-box__label">PENALTI NO-SHOW / KOMPENSASI</div>
+        <div class="stat-box__val text-warning">{{ escrowStats.noShowCount }} Kasus</div>
+        <div class="stat-box__sub muted">Diproses otomatis sesuai aturan</div>
       </div>
       <div class="stat-box">
-        <div class="stat-box__label">DITAHAN KARENA SENGKETA</div>
-        <div class="stat-box__val text-info">Rp600.000</div>
-        <div class="stat-box__sub muted">Menunggu keputusan arbitrase</div>
+        <div class="stat-box__label">MODE GATEWAY</div>
+        <div class="stat-box__val text-info">Otomatis</div>
+        <div class="stat-box__sub muted">Midtrans Webhook · Tanpa pencairan manual</div>
       </div>
     </div>
 
@@ -111,13 +137,18 @@ function releaseDeposit(item) {
               <th>Fighter</th>
               <th>Nominal</th>
               <th>Metode Pembayaran</th>
-              <th>Waktu Upload</th>
-              <th>Bukti Bayar</th>
+              <th>Tujuan Auto-Refund</th>
+              <th>Waktu</th>
               <th>Status</th>
-              <th>Aksi</th>
+              <th>Detail</th>
             </tr>
           </thead>
           <tbody>
+            <tr v-if="!loading && filteredEscrows.length === 0">
+              <td colspan="9" class="muted" style="text-align: center; padding: 28px;">
+                Belum ada transaksi deposit escrow pada filter ini.
+              </td>
+            </tr>
             <tr v-for="e in filteredEscrows" :key="e.id">
               <td class="cell-id"><strong>{{ e.id }}</strong></td>
               <td class="muted">{{ e.boutId }}</td>
@@ -126,39 +157,23 @@ function releaseDeposit(item) {
               <td>
                 <span class="method-pill">{{ e.method }}</span>
               </td>
+              <td class="muted text-sm">{{ e.payoutTarget || 'QRIS / Rekening Terdaftar' }}</td>
               <td class="muted cell-time">{{ e.date }}</td>
-              <td>
-                <button class="btn-receipt-preview" @click="openReceipt(e)">
-                  👁️ Lihat Struk
-                </button>
-              </td>
               <td>
                 <span
                   class="badge"
                   :class="{
-                    'badge--success': e.status === 'Verified' || e.status === 'Dicairkan',
-                    'badge--warning': e.status === 'Menunggu Verifikasi',
+                    'badge--success': e.status === 'Dikembalikan' || e.status === 'Kompensasi 150%',
+                    'badge--warning': e.status === 'Deposit Ditahan',
                   }"
                 >
                   {{ e.status }}
                 </span>
               </td>
               <td>
-                <button
-                  v-if="e.status === 'Menunggu Verifikasi'"
-                  class="btn btn--primary btn-sm"
-                  @click="verifyDeposit(e)"
-                >
-                  Verifikasi
+                <button class="btn-receipt-preview" @click="openDetail(e)">
+                  Lihat Detail
                 </button>
-                <button
-                  v-else-if="e.status === 'Verified'"
-                  class="btn btn--secondary btn-sm"
-                  @click="releaseDeposit(e)"
-                >
-                  Cairkan
-                </button>
-                <span v-else class="muted text-sm">Selesai</span>
               </td>
             </tr>
           </tbody>
@@ -171,14 +186,14 @@ function releaseDeposit(item) {
       <div class="modal-card" @click.stop>
         <div class="modal-head">
           <div>
-            <h2 class="modal-title">Bukti Transfer Escrow</h2>
+            <h2 class="modal-title">Detail Transaksi Escrow Otomatis</h2>
             <p class="modal-desc muted">{{ selectedReceipt.id }} · {{ selectedReceipt.boutId }}</p>
           </div>
           <span
             class="badge"
             :class="{
-              'badge--success': selectedReceipt.status === 'Verified',
-              'badge--warning': selectedReceipt.status === 'Menunggu Verifikasi',
+              'badge--success': selectedReceipt.status === 'Dikembalikan' || selectedReceipt.status === 'Kompensasi 150%',
+              'badge--warning': selectedReceipt.status === 'Deposit Ditahan',
             }"
           >
             {{ selectedReceipt.status }}
@@ -186,15 +201,15 @@ function releaseDeposit(item) {
         </div>
 
         <div class="receipt-mock">
-          <div class="receipt-bank">BANK CENTRAL ASIA / QRIS NASIONAL</div>
+          <div class="receipt-bank">MIDTRANS GATEWAY · BAKU PICAH ESCROW</div>
           <div class="receipt-val">{{ selectedReceipt.amount }}</div>
           <div class="receipt-row">
-            <span class="muted">Pengirim</span>
+            <span class="muted">Petarung</span>
             <span>{{ selectedReceipt.fighterName }}</span>
           </div>
           <div class="receipt-row">
-            <span class="muted">Rekening Tujuan</span>
-            <span>Baku Picah Escrow Pool (BCA 7720-192-881)</span>
+            <span class="muted">Tujuan Auto-Refund</span>
+            <span>{{ selectedReceipt.payoutTarget || 'QRIS / Rekening Terdaftar' }}</span>
           </div>
           <div class="receipt-row">
             <span class="muted">Metode</span>
@@ -204,28 +219,14 @@ function releaseDeposit(item) {
             <span class="muted">Waktu Transaksi</span>
             <span>{{ selectedReceipt.date }}</span>
           </div>
-          <div class="receipt-row">
-            <span class="muted">No. Referensi</span>
-            <span class="ref-code">TRX-20261015-8839201</span>
+          <div v-if="selectedReceipt.refundNotes" class="receipt-row">
+            <span class="muted">Catatan Sistem</span>
+            <span>{{ selectedReceipt.refundNotes }}</span>
           </div>
         </div>
 
         <div class="modal-actions">
           <button class="btn btn--secondary" @click="selectedReceipt = null">Tutup</button>
-          <button
-            v-if="selectedReceipt.status === 'Menunggu Verifikasi'"
-            class="btn btn--primary"
-            @click="verifyDeposit(selectedReceipt)"
-          >
-            Verifikasi Penerimaan Dana
-          </button>
-          <button
-            v-else-if="selectedReceipt.status === 'Verified'"
-            class="btn btn--primary"
-            @click="releaseDeposit(selectedReceipt)"
-          >
-            Cairkan Escrow ke Fighter
-          </button>
         </div>
       </div>
     </div>

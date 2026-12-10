@@ -43,7 +43,7 @@ public class BoutTrackerActivity extends AppCompatActivity {
 
         btnTrackerMore.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(this, v);
-            popup.getMenu().add(0, 1, 0, "Bayar Deposit Escrow (Rp150.000)");
+            popup.getMenu().add(0, 1, 0, "Bayar Deposit Escrow (Rp55.000)");
             popup.getMenu().add(0, 2, 1, "Ketentuan Escrow & Jaminan");
             popup.getMenu().add(0, 3, 2, "Hubungi Layanan Bantuan Admin");
             popup.getMenu().add(0, 4, 3, "Batalkan Proposal Laga");

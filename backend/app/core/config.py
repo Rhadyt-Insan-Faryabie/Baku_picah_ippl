@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     midtrans_client_key: str = "SB-Mid-client-your-sandbox-key-here"
     midtrans_is_production: bool = False
 
+    # Google OAuth (optional Web Client ID for strict id_token verification)
+    google_client_id: str = ""
+
     @property
     def database_url(self) -> str:
         if self.database_url_override:

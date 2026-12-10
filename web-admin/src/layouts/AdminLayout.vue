@@ -8,6 +8,15 @@ import Footer from '../components/Footer.vue';
 const route = useRoute();
 const router = useRouter();
 const sidebarOpen = ref(false);
+const sidebarCollapsed = ref(false);
+
+function toggleSidebar() {
+  if (window.innerWidth <= 900) {
+    sidebarOpen.value = !sidebarOpen.value;
+  } else {
+    sidebarCollapsed.value = !sidebarCollapsed.value;
+  }
+}
 
 function logout() {
   localStorage.removeItem('bp_admin_token');
@@ -30,13 +39,14 @@ const titles = {
   <div class="layout flex min-h-screen">
     <Sidebar
       :open="sidebarOpen"
+      :collapsed="sidebarCollapsed"
       @close="sidebarOpen = false"
       @logout="logout"
     />
     <div class="layout__main flex-1 flex flex-col min-w-0">
       <Topbar
         :title="titles[route.name] || 'BAKU PICAH CONTROL ROOM'"
-        @toggle-sidebar="sidebarOpen = !sidebarOpen"
+        @toggle-sidebar="toggleSidebar"
         @logout="logout"
       />
       <main class="layout__content flex-1">

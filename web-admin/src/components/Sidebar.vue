@@ -1,6 +1,7 @@
 <script setup>
 defineProps({
   open: { type: Boolean, default: false },
+  collapsed: { type: Boolean, default: false },
 });
 const emit = defineEmits(['close', 'logout']);
 
@@ -26,7 +27,7 @@ const items = [
   {
     name: 'escrow',
     label: 'Deposit & escrow',
-    badge: 'Rp3,6jt',
+    badge: 'Rp50rb',
     icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>`,
   },
   {
@@ -55,9 +56,9 @@ function handleLogout() {
 </script>
 
 <template>
-  <aside class="sidebar" :class="{ 'sidebar--open': open }">
+  <aside class="sidebar" :class="{ 'sidebar--open': open, 'sidebar--collapsed': collapsed }">
     <!-- Brand Header -->
-    <div class="sidebar__brand">
+    <router-link :to="{ name: 'dashboard' }" class="sidebar__brand" @click="$emit('close')">
       <div class="flex items-center gap-2.5">
         <img src="/logo-bakupicah.svg" alt="BAKU PICAH" class="w-8 h-8 rounded-lg" />
         <div>
@@ -68,7 +69,7 @@ function handleLogout() {
           <div class="sidebar__tag">CONTROL ROOM</div>
         </div>
       </div>
-    </div>
+    </router-link>
 
     <!-- Navigation List -->
     <nav class="sidebar__nav">
@@ -91,8 +92,8 @@ function handleLogout() {
       <div class="status-indicator">
         <span class="status-dot"></span>
         <div class="status-text">
-          <div class="status-city">OPERASIONAL BANDUNG</div>
-          <div class="status-sub">Sistem aktif · Port 8000</div>
+          <div class="status-city">OPERASIONAL INDONESIA</div>
+          <div class="status-sub">40 Kota · Sistem aktif</div>
         </div>
       </div>
     </div>
@@ -130,9 +131,22 @@ function handleLogout() {
   position: sticky;
   top: 0;
   user-select: none;
+  transition: width 0.2s ease, padding 0.2s ease;
+}
+
+@media (min-width: 901px) {
+  .sidebar--collapsed {
+    width: 0;
+    padding: 0;
+    border-right: none;
+    overflow: hidden;
+  }
 }
 
 .sidebar__brand {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
   padding: 8px 10px 20px;
   border-bottom: 1px solid #262626;
   margin-bottom: 12px;

@@ -1,5 +1,6 @@
 """Fighter profile routes."""
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -69,4 +70,47 @@ def get_fighter_detail(
     fighter = db.get(Fighter, fighter_id)
     if not fighter:
         raise HTTPException(404, "Petarung tidak ditemukan")
+    return fighter
+
+
+class BanFighterRequest(BaseModel):
+    reason: str = "Melanggar aturan komunitas Baku Picah."
+
+
+@router.post("/{fighter_id}/ban", response_model=FighterPublic)
+def ban_fighter(
+    fighter_id: int,
+    payload: BanFighterRequest,
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Admin bans a fighter account with a reason."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Hanya admin yang dapat mem-ban fighter")
+    fighter = db.get(Fighter, fighter_id)
+    if not fighter:
+        raise HTTPException(status_code=404, detail="Petarung tidak ditemukan")
+    fighter.verification_status = "Banned"
+    fighter.rejection_reason = payload.reason
+    db.commit()
+    db.refresh(fighter)
+    return fighter
+
+
+@router.post("/{fighter_id}/unban", response_model=FighterPublic)
+def unban_fighter(
+    fighter_id: int,
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Admin unbans a fighter account and restores Active status."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Hanya admin yang dapat membuka ban fighter")
+    fighter = db.get(Fighter, fighter_id)
+    if not fighter:
+        raise HTTPException(status_code=404, detail="Petarung tidak ditemukan")
+    fighter.verification_status = "Active"
+    fighter.rejection_reason = None
+    db.commit()
+    db.refresh(fighter)
     return fighter

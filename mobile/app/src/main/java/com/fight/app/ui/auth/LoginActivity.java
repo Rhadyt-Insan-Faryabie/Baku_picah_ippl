@@ -44,6 +44,10 @@ public class LoginActivity extends AppCompatActivity {
         MaterialButton btnGoogle = findViewById(R.id.btnGoogle);
         TextView tvForgot = findViewById(R.id.tvForgot);
         TextView tvRegister = findViewById(R.id.tvRegister);
+        GoogleAuthHelper googleAuthHelper = new GoogleAuthHelper(this, loading -> {
+            setLoading(loading);
+            btnGoogle.setEnabled(!loading);
+        });
 
         findViewById(R.id.btnBack).setOnClickListener(v ->
                 getOnBackPressedDispatcher().onBackPressed());
@@ -84,8 +88,7 @@ public class LoginActivity extends AppCompatActivity {
         });
 
         btnLogin.setOnClickListener(v -> attemptLogin());
-        btnGoogle.setOnClickListener(v ->
-                Toast.makeText(this, "Google Sign-In belum tersedia", Toast.LENGTH_SHORT).show());
+        btnGoogle.setOnClickListener(v -> googleAuthHelper.startGoogleSignIn());
         tvForgot.setOnClickListener(v ->
                 startActivity(new Intent(this, ForgotPasswordActivity.class)));
         tvRegister.setOnClickListener(v ->

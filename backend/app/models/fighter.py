@@ -1,7 +1,7 @@
 """Fighter ORM model."""
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, Float, Integer, String, func
+from sqlalchemy import JSON, DateTime, Float, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -28,6 +28,13 @@ class Fighter(Base):
     # Rekening Bank / E-Wallet untuk pembayaran & auto-refund escrow
     payout_method: Mapped[str | None] = mapped_column(String(40), nullable=True)
     payout_account: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
+    # Foto KTP / identitas verifikasi (Base64 data URL atau URL berkas)
+    ktp_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # Status verifikasi identitas oleh admin (akun tetap aktif langsung saat daftar)
+    verification_status: Mapped[str] = mapped_column(String(30), default="Awaiting Verification")
+    rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     wins: Mapped[int] = mapped_column(Integer, default=0)
     losses: Mapped[int] = mapped_column(Integer, default=0)

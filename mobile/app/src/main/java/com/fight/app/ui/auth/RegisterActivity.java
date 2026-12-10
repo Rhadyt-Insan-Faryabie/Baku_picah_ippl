@@ -61,6 +61,7 @@ public class RegisterActivity extends AppCompatActivity {
         cbConsent = findViewById(R.id.cbConsent);
         btnRegister = findViewById(R.id.btnRegister);
         btnGoogle = findViewById(R.id.btnGoogle);
+        GoogleAuthHelper googleAuthHelper = new GoogleAuthHelper(this, this::setLoading);
         btnTogglePassword = findViewById(R.id.btnTogglePassword);
         btnToggleConfirmPassword = findViewById(R.id.btnToggleConfirmPassword);
         requestState = new ViewModelProvider(this).get(RegisterState.class);
@@ -110,8 +111,7 @@ public class RegisterActivity extends AppCompatActivity {
         });
         findViewById(R.id.tvLogin).setOnClickListener(v -> navigateToLogin());
         btnRegister.setOnClickListener(v -> attemptRegister());
-        btnGoogle.setOnClickListener(v -> Toast.makeText(this,
-                R.string.register_google_unavailable, Toast.LENGTH_SHORT).show());
+        btnGoogle.setOnClickListener(v -> googleAuthHelper.startGoogleSignIn());
         cbConsent.setOnCheckedChangeListener((button, checked) -> {
             if (checked) {
                 cbConsent.setError(null);
