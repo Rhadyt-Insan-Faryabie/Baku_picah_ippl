@@ -1,20 +1,118 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import StatCard from '../components/StatCard.vue';
 import StatusBadge from '../components/StatusBadge.vue';
 import PageHeader from '../components/PageHeader.vue';
-import { stats, bouts, escrows } from '../services/mockData.js';
+import api from '../services/api.js';
 
 const router = useRouter();
-const urgentBouts = ref(bouts.slice(0, 4));
+const urgentBouts = ref([]);
+const totalBoutsCount = ref(0);
+const stats = ref([
+  { label: 'Fighter aktif', value: '0', delta: 'Memuat data...', tone: 'success' },
+  { label: 'Menunggu verifikasi', value: '0', delta: 'Prioritas KTP & data', tone: 'warning' },
+  { label: 'Bout terjadwal', value: '0', delta: '0 terkonfirmasi', tone: 'info' },
+  { label: 'Deposit ditahan', value: 'Rp0', delta: '100% aman di escrow', tone: 'danger' },
+]);
+const recentLogs = ref([]);
 
-const recentLogs = [
-  { time: '14:22 WIB', text: 'Deposit Rp50.000 terverifikasi Midtrans untuk Ardi Saputra (BT-2026-088)', type: 'escrow' },
-  { time: '13:50 WIB', text: 'Deni Southpaw mengajukan dokumen KTP & video sparring', type: 'fighter' },
-  { time: '11:15 WIB', text: 'Jadwal laga BT-2026-085 dikonfirmasi di Baku Picah Neutral Octagon', type: 'bout' },
-  { time: '09:30 WIB', text: 'Dispute DS-2026-012 dilaporkan oleh Galih Permana', type: 'dispute' },
-];
+function normalizeBoutStatus(st) {
+  if (st === 'pending' || st === 'accepted') return 'Opponent Accepted';
+  if (st === 'awaiting_admin' || st === 'approved' || st === 'confirmed') return 'Confirmed';
+  if (st === 'completed') return 'Completed';
+  if (st === 'rejected' || st === 'cancelled') return 'Cancelled';
+  return st;
+}
+
+onMounted(async () => {
+  try {
+    const [fightersRes, boutsRes, escrowRes] = await Promise.allSettled([
+      api.get('/fighters/list'),
+      api.get('/bout/'),
+      api.get('/payment/escrow-ledger'),
+    ]);
+
+    const fighters = fightersRes.status === 'fulfilled' && Array.isArray(fightersRes.value.data)
+      ? fightersRes.value.data
+      : [];
+    const boutsData = boutsRes.status === 'fulfilled' && Array.isArray(boutsRes.value.data)
+      ? boutsRes.value.data
+      : [];
+    const escrows = escrowRes.status === 'fulfilled' && Array.isArray(escrowRes.value.data)
+      ? escrowRes.value.data
+      : [];
+
+    const activeFighters = fighters.filter((f) => f.verification_status !== 'Banned');
+    const awaitingVerify = fighters.filter((f) => f.verification_status === 'Awaiting Verification');
+    const confirmedBouts = boutsData.filter((b) => ['approved', 'confirmed'].includes(b.status));
+    const heldTotal = escrows
+      .filter((e) => e.status === 'Ditahan')
+      .reduce((acc, e) => acc + (Number(e.amount_held) || 0), 0);
+
+    totalBoutsCount.value = boutsData.length;
+
+    stats.value = [
+      {
+        label: 'Fighter aktif',
+        value: String(activeFighters.length),
+        delta: `${fighters.length} total terdaftar`,
+        tone: 'success',
+      },
+      {
+        label: 'Menunggu verifikasi',
+        value: String(awaitingVerify.length),
+        delta: 'Prioritas KTP & berkas',
+        tone: 'warning',
+      },
+      {
+        label: 'Bout terjadwal',
+        value: String(boutsData.length),
+        delta: `${confirmedBouts.length} laga terkonfirmasi`,
+        tone: 'info',
+      },
+      {
+        label: 'Deposit ditahan',
+        value: `Rp${heldTotal.toLocaleString('id-ID')}`,
+        delta: '100% aman di escrow',
+        tone: 'danger',
+      },
+    ];
+
+    urgentBouts.value = boutsData.slice(0, 5).map((b) => ({
+      id: `BT-${String(b.id).padStart(4, '0')}`,
+      fighterA: b.challenger?.full_name || b.challenger?.username || `Fighter #${b.challenger_id}`,
+      fighterB: b.opponent?.full_name || b.opponent?.username || `Fighter #${b.opponent_id}`,
+      weight: b.weight_class || 'Catchweight',
+      location: b.venue_name || b.location || 'Lokasi Bebas',
+      depositTotal: `Rp${((b.deposit_amount || 50000) * 2).toLocaleString('id-ID')}`,
+      checkEscrowA: Boolean(b.challenger_deposit_paid),
+      checkEscrowB: Boolean(b.opponent_deposit_paid),
+      status: normalizeBoutStatus(b.status),
+    }));
+
+    const logs = [];
+    boutsData.slice(0, 3).forEach((b) => {
+      const a = b.challenger?.full_name || b.challenger?.username || `Fighter #${b.challenger_id}`;
+      const o = b.opponent?.full_name || b.opponent?.username || `Fighter #${b.opponent_id}`;
+      logs.push({
+        time: b.created_at ? new Date(b.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WITA' : 'Terbaru',
+        text: `Bout BT-${String(b.id).padStart(4, '0')}: ${a} vs ${o} (${normalizeBoutStatus(b.status)})`,
+        type: 'bout',
+      });
+    });
+    fighters.slice(0, 2).forEach((f) => {
+      logs.push({
+        time: f.created_at ? new Date(f.created_at).toLocaleDateString('id-ID') : 'Terbaru',
+        text: `Petarung terdaftar: ${f.full_name || f.username} (${f.city || 'Indonesia'})`,
+        type: 'fighter',
+      });
+    });
+    recentLogs.value = logs;
+  } catch (err) {
+    console.warn('Gagal memuat ringkasan:', err.message);
+  }
+});
 
 function openLogTarget(log) {
   const routeMap = {
@@ -51,7 +149,7 @@ function openStatTarget(stat) {
       </div>
       <div class="dash__hero-actions">
         <button class="btn btn--primary" @click="router.push({ name: 'bouts' })">
-          Tinjau Bout (7)
+          Tinjau Bout ({{ totalBoutsCount }})
         </button>
         <button class="btn btn--secondary" @click="router.push({ name: 'escrow' })">
           Cek Escrow

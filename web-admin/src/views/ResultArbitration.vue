@@ -1,11 +1,10 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import Modal from '../components/Modal.vue';
-import { disputes as seed } from '../services/mockData.js';
 import api from '../services/api.js';
 
-const disputesList = ref([...seed]);
-const selectedDispute = ref(disputesList.value[0]);
+const disputesList = ref([]);
+const selectedDispute = ref(null);
 const decisionNote = ref('');
 const showSuccessNotice = ref(false);
 const showEvidenceModal = ref(false);
@@ -52,13 +51,11 @@ function mapBoutToArbitration(b) {
 async function loadRealArbitrations() {
   try {
     const res = await api.get('/bout/');
-    if (res.data && res.data.length > 0) {
+    if (Array.isArray(res.data)) {
       const relevant = res.data.filter((b) => ['approved', 'completed'].includes(b.status));
-      if (relevant.length > 0) {
-        disputesList.value = relevant.map(mapBoutToArbitration);
-        selectedDispute.value = disputesList.value[0];
-        showSuccessNotice.value = selectedDispute.value.status === 'Resolved';
-      }
+      disputesList.value = relevant.map(mapBoutToArbitration);
+      selectedDispute.value = disputesList.value[0] || null;
+      showSuccessNotice.value = Boolean(selectedDispute.value && selectedDispute.value.status === 'Resolved');
     }
   } catch (err) {
     console.warn('Menggunakan data mock arbitrase:', err.message);

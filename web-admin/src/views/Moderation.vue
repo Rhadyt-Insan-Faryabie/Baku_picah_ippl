@@ -3,10 +3,9 @@ import { ref, onMounted } from 'vue';
 import DataTable from '../components/DataTable.vue';
 import StatusBadge from '../components/StatusBadge.vue';
 import Modal from '../components/Modal.vue';
-import { reports as seed } from '../services/mockData.js';
 import api from '../services/api.js';
 
-const reports = ref([...seed]);
+const reports = ref([]);
 const selected = ref(null);
 const action = ref('warning');
 const note = ref('');
@@ -38,7 +37,7 @@ function formatApiReport(r) {
 onMounted(async () => {
   try {
     const res = await api.get('/reports/');
-    if (res.data && res.data.length > 0) {
+    if (Array.isArray(res.data)) {
       reports.value = res.data.map(formatApiReport);
     }
   } catch (e) {
