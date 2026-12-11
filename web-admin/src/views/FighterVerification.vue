@@ -659,6 +659,8 @@ async function confirmBan() {
   border-radius: 4px;
   background: #242424;
   color: #e0e0e0;
+  white-space: nowrap;
+  display: inline-block;
 }
 
 .badge {
