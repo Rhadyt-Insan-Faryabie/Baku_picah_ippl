@@ -1,17 +1,11 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue';
 import StatusBadge from '../components/StatusBadge.vue';
-import { bouts as seed } from '../services/mockData.js';
 import api from '../services/api.js';
 
-const boutsList = ref(
-  seed.map((b) => ({
-    ...b,
-    status: b.status === 'Awaiting Admin Verification' ? 'Confirmed' : b.status,
-  })),
-);
+const boutsList = ref([]);
 const filter = ref('Semua');
-const selectedBout = ref(boutsList.value[0]);
+const selectedBout = ref(null);
 const showCancelModal = ref(false);
 const cancelReason = ref('');
 const loading = ref(false);
@@ -60,13 +54,13 @@ async function loadBouts() {
   try {
     loading.value = true;
     const res = await api.get('/bout/');
-    if (res.data && res.data.length > 0) {
+    if (res.data) {
       const apiBouts = res.data.map(formatApiBout);
-      boutsList.value = [...apiBouts, ...seed];
-      selectedBout.value = boutsList.value[0];
+      boutsList.value = apiBouts;
+      selectedBout.value = apiBouts[0] || null;
     }
   } catch (err) {
-    console.warn('Menggunakan data mock:', err.message);
+    console.warn('Gagal memuat daftar bout:', err.message);
   } finally {
     loading.value = false;
   }

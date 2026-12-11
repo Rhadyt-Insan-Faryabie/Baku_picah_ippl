@@ -70,7 +70,7 @@ def create_bout(
         proposed_at=datetime.utcnow(),
         scheduled_at=payload.scheduled_at,
         notes=payload.notes,
-        deposit_amount=150000,
+        deposit_amount=50000,
         challenger_deposit_paid=False,
         opponent_deposit_paid=False,
     )
