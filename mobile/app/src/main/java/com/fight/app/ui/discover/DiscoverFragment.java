@@ -3,9 +3,13 @@ package com.fight.app.ui.discover;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -252,6 +256,9 @@ public class DiscoverFragment extends Fragment {
         layoutActionButtons.setVisibility(View.VISIBLE);
         layoutEmpty.setVisibility(View.GONE);
 
+        // Portrait photo from fighter profile (fallback to default training image)
+        applyOpponentPhoto(fighter.ktpImageUrl);
+
         // Header location update
         if (fighter.city != null && !fighter.city.isEmpty()) {
             tvDiscoveryLocation.setText(fighter.city.toUpperCase(Locale.ROOT) + " · RADIUS 15 KM");
@@ -293,6 +300,25 @@ public class DiscoverFragment extends Fragment {
         // Animate card appearance smoothly
         flCardContainer.setAlpha(0.6f);
         flCardContainer.animate().alpha(1.0f).setDuration(200).start();
+    }
+
+    private void applyOpponentPhoto(@Nullable String dataUrl) {
+        if (ivOpponentPortrait == null) return;
+        if (!TextUtils.isEmpty(dataUrl)) {
+            try {
+                String b64 = dataUrl;
+                int commaIdx = b64.indexOf(',');
+                if (commaIdx >= 0) b64 = b64.substring(commaIdx + 1);
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (bmp != null) {
+                    ivOpponentPortrait.setImageBitmap(bmp);
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        ivOpponentPortrait.setImageResource(R.drawable.bp_welcome_training);
     }
 
     private void act(String action) {

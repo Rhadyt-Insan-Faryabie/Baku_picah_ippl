@@ -4,7 +4,10 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.text.TextUtils;
@@ -14,6 +17,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -21,6 +25,11 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.core.content.ContextCompat;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 
 import com.fight.app.R;
 import com.fight.app.data.SessionManager;
@@ -49,6 +58,8 @@ public class DepositCheckoutActivity extends AppCompatActivity {
     private TextView tvQrisCountdown;
     private TextView tvVaCountdown;
     private TextView tvVaNumber;
+    private ImageView ivQrisCode;
+    private String currentQrTargetUrl = "https://link.dana.id/";
 
     private TextView tabMethodQris;
     private TextView tabMethodVa;
@@ -95,7 +106,19 @@ public class DepositCheckoutActivity extends AppCompatActivity {
         tvQrisCountdown = findViewById(R.id.tvQrisCountdown);
         tvVaCountdown = findViewById(R.id.tvVaCountdown);
         tvVaNumber = findViewById(R.id.tvVaNumber);
+        ivQrisCode = findViewById(R.id.ivQrisCode);
         MaterialButton btnCopyVa = findViewById(R.id.btnCopyVa);
+
+        renderQrBitmap(currentQrTargetUrl);
+        if (ivQrisCode != null) {
+            ivQrisCode.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(currentQrTargetUrl)));
+                } catch (Exception e) {
+                    Toast.makeText(this, "Membuka tautan pembayaran DANA...", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
 
         TextView tvRefundTarget = findViewById(R.id.tvRefundTarget);
         if (tvRefundTarget != null) {
@@ -314,6 +337,8 @@ public class DepositCheckoutActivity extends AppCompatActivity {
                         btnPay.setEnabled(true);
                         btnPay.setText("Buka Pembayaran Midtrans");
                     }
+                    currentQrTargetUrl = snap.redirect_url;
+                    renderQrBitmap(snap.redirect_url);
                     showMidtransSnapDialog(token, snap.redirect_url, snap.order_id);
                 } else {
                     fallbackDirectDeposit(token, channelLabel);
@@ -325,6 +350,25 @@ public class DepositCheckoutActivity extends AppCompatActivity {
                 fallbackDirectDeposit(token, channelLabel);
             }
         });
+    }
+
+    private void renderQrBitmap(String content) {
+        if (ivQrisCode == null || TextUtils.isEmpty(content)) return;
+        try {
+            int size = 512;
+            Map<EncodeHintType, Object> hints = new HashMap<>();
+            hints.put(EncodeHintType.MARGIN, 1);
+            BitMatrix matrix = new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size, hints);
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565);
+            for (int x = 0; x < size; x++) {
+                for (int y = 0; y < size; y++) {
+                    bmp.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
+                }
+            }
+            ivQrisCode.setImageBitmap(bmp);
+        } catch (Exception ignored) {
+            // Keep fallback drawable if QR generation fails
+        }
     }
 
     private void showMidtransSnapDialog(String token, String redirectUrl, String orderId) {

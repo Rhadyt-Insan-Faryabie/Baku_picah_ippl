@@ -198,6 +198,7 @@ public class BoutsFragment extends Fragment {
                 tabCompleted.setText("Riwayat Selesai " + history.size());
 
                 if (!active.isEmpty()) {
+                    containerUpcoming.setVisibility(View.VISIBLE);
                     // Prioritaskan bout yang butuh tindakan bayar/terima lebih dulu
                     BoutItem chosen = active.get(0);
                     for (BoutItem b : active) {
@@ -208,6 +209,9 @@ public class BoutsFragment extends Fragment {
                     }
                     activeBout = chosen;
                     bindBoutToUi(chosen);
+                } else {
+                    activeBout = null;
+                    containerUpcoming.setVisibility(View.GONE);
                 }
             }
 

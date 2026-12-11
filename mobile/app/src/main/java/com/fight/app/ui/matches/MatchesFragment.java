@@ -201,7 +201,7 @@ public class MatchesFragment extends Fragment {
         String token = SessionManager.getToken(requireContext());
 
         if (TextUtils.isEmpty(token)) {
-            showSampleFallback();
+            showEmptyMatches();
             return;
         }
 
@@ -234,8 +234,7 @@ public class MatchesFragment extends Fragment {
                     }
                     filterList();
                 } else {
-                    // Fallback to sample matches from Figma so the UI is immediately previewable
-                    showSampleFallback();
+                    showEmptyMatches();
                 }
             }
 
@@ -243,44 +242,18 @@ public class MatchesFragment extends Fragment {
             public void onError(String message) {
                 if (!isAdded()) return;
                 progressBarMatches.setVisibility(View.GONE);
-                showSampleFallback();
+                showEmptyMatches();
             }
         });
     }
 
-    private void showSampleFallback() {
+    private void showEmptyMatches() {
         allMatches.clear();
-
-        // 1. Ardi "The Hammer" (Figma 3:600)
-        Fighter f1 = new Fighter();
-        f1.id = 1;
-        f1.fullName = "Ardi “The Hammer”";
-        f1.username = "ardi_hammer";
-        f1.weightClass = "Lightweight";
-        f1.city = "Bandung";
-        allMatches.add(new MatchItem(f1, 0.92, "Siap, 24 Oktober di Garuda ya.", "10:42", "Proposal disepakati", true));
-
-        // 2. Fajar "Falcon" (Figma 3:611)
-        Fighter f2 = new Fighter();
-        f2.id = 2;
-        f2.fullName = "Fajar “Falcon”";
-        f2.username = "fajar_falcon";
-        f2.weightClass = "Lightweight";
-        f2.city = "Bandung";
-        allMatches.add(new MatchItem(f2, 0.88, "Minggu depan ada sesi teknik?", "Kemarin", "Mutual match", false));
-
-        // 3. Bayu "Iron" (Figma 3:621)
-        Fighter f3 = new Fighter();
-        f3.id = 3;
-        f3.fullName = "Bayu “Iron”";
-        f3.username = "bayu_iron";
-        f3.weightClass = "Welterweight";
-        f3.city = "Bandung";
-        allMatches.add(new MatchItem(f3, 0.85, "Terima kasih sparring-nya, bro!", "12 Okt", "Bout selesai", false));
-
-        chipFilterAll.setText("Semua " + allMatches.size());
-        chipFilterUnread.setText("Belum dibaca 1");
-
+        if (layoutIncomingChallenge != null) {
+            layoutIncomingChallenge.setVisibility(View.GONE);
+        }
+        chipFilterAll.setText("Semua 0");
+        chipFilterUnread.setText("Belum dibaca 0");
         filterList();
     }
 }
