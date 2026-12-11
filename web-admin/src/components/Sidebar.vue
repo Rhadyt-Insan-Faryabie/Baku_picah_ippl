@@ -1,11 +1,14 @@
 <script setup>
+import { ref, onMounted } from 'vue';
+import api from '../services/api';
+
 defineProps({
   open: { type: Boolean, default: false },
   collapsed: { type: Boolean, default: false },
 });
 const emit = defineEmits(['close', 'logout']);
 
-const items = [
+const items = ref([
   {
     name: 'dashboard',
     label: 'Ringkasan',
@@ -15,25 +18,25 @@ const items = [
   {
     name: 'fighters',
     label: 'Fighter',
-    badge: '12',
+    badge: null,
     icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>`,
   },
   {
     name: 'bouts',
     label: 'Manajemen bout',
-    badge: '7',
+    badge: null,
     icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`,
   },
   {
     name: 'escrow',
     label: 'Deposit & escrow',
-    badge: 'Rp50rb',
+    badge: null,
     icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>`,
   },
   {
     name: 'arbitration',
     label: 'Hasil & sengketa',
-    badge: '2',
+    badge: null,
     icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path></svg>`,
   },
   {
@@ -48,7 +51,25 @@ const items = [
     badge: null,
     icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>`,
   },
-];
+]);
+
+onMounted(async () => {
+  const [fRes, bRes, eRes] = await Promise.allSettled([
+    api.get('/fighters/admin-list'),
+    api.get('/bout/'),
+    api.get('/payment/escrow-ledger'),
+  ]);
+  if (fRes.status === 'fulfilled' && Array.isArray(fRes.value.data)) {
+    items.value[1].badge = String(fRes.value.data.length);
+  }
+  if (bRes.status === 'fulfilled' && Array.isArray(bRes.value.data)) {
+    const activeBouts = bRes.value.data.filter((b) => !['completed', 'cancelled', 'rejected'].includes(String(b.status || '').toLowerCase()));
+    if (activeBouts.length > 0) items.value[2].badge = String(activeBouts.length);
+  }
+  if (eRes.status === 'fulfilled' && Array.isArray(eRes.value.data) && eRes.value.data.length > 0) {
+    items.value[3].badge = `${eRes.value.data.length} trx`;
+  }
+});
 
 function handleLogout() {
   emit('logout');

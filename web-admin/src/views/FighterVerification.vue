@@ -94,7 +94,7 @@ async function loadRealFighters() {
         joinedDate: f.created_at ? new Date(f.created_at).toLocaleDateString('id-ID') : '2026-11-20',
         phone: f.phone || '-',
       }));
-      fightersList.value = [...mapped, ...seed.map((f) => ({ ...f, status: f.status === 'Rejected' ? 'Banned' : 'Active' }))];
+      fightersList.value = mapped;
       selectedFighter.value = fightersList.value[0];
     }
   } catch (err) {

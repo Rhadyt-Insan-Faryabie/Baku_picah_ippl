@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     database_url_override: str | None = Field(default=None, alias="DATABASE_URL")
 
     secret_key: str = "change-me-in-production"
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = 1440
     algorithm: str = "HS256"
 
     # Midtrans Payment Gateway Settings
