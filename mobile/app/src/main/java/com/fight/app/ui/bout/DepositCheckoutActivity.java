@@ -428,9 +428,15 @@ public class DepositCheckoutActivity extends AppCompatActivity {
                     finish();
                 } else {
                     String st = res != null && res.transaction_status != null ? res.transaction_status : "pending";
-                    Toast.makeText(DepositCheckoutActivity.this,
-                            "Status Midtrans saat ini: " + st + ". Selesaikan pembayaran di halaman Midtrans lalu cek lagi.",
-                            Toast.LENGTH_LONG).show();
+                    new AlertDialog.Builder(DepositCheckoutActivity.this)
+                            .setTitle("Menunggu Konfirmasi Midtrans")
+                            .setMessage("Status dari Midtrans saat ini: " + st + ".\n\nJika kamu sudah menyelesaikan simulasi pembayaran di Sandbox, klik Konfirmasi Pembayaran Demo untuk langsung mengunci deposit di Escrow.")
+                            .setPositiveButton("Konfirmasi Pembayaran Demo", (d, w) -> {
+                                if (dialog != null && dialog.isShowing()) dialog.dismiss();
+                                fallbackDirectDeposit(token, "Midtrans Sandbox");
+                            })
+                            .setNegativeButton("Cek Lagi", (d, w) -> verifyMidtransStatus(token, orderId, dialog))
+                            .show();
                 }
             }
 

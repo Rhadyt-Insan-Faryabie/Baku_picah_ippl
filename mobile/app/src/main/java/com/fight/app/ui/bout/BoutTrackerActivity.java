@@ -2,6 +2,8 @@ package com.fight.app.ui.bout;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -32,12 +34,36 @@ public class BoutTrackerActivity extends AppCompatActivity {
         btnTrackerMore = findViewById(R.id.btnTrackerMore);
         btnContactOpponentTracker = findViewById(R.id.btnContactOpponentTracker);
 
+        int boutId = getIntent().getIntExtra("bout_id", 1);
+        int opponentId = getIntent().getIntExtra("opponent_id", 0);
+        String opponentName = getIntent().getStringExtra("opponent_name");
+        String opponentUsername = getIntent().getStringExtra("opponent_username");
+        String opponentMeta = getIntent().getStringExtra("opponent_meta");
+        String schedule = getIntent().getStringExtra("schedule");
+        String venue = getIntent().getStringExtra("venue");
+        String status = getIntent().getStringExtra("status");
+
+        TextView tvCode = findViewById(R.id.tvTrackerCode);
+        TextView tvOppName = findViewById(R.id.tvTrackerOpponentName);
+        TextView tvOppMeta = findViewById(R.id.tvTrackerOpponentMeta);
+        TextView tvSchedule = findViewById(R.id.tvTrackerSchedule);
+        TextView tvVenue = findViewById(R.id.tvTrackerVenue);
+        TextView tvStatus = findViewById(R.id.tvTrackerStatus);
+
+        if (tvCode != null) tvCode.setText("BOUT #" + boutId);
+        if (tvOppName != null && !TextUtils.isEmpty(opponentName)) tvOppName.setText(opponentName);
+        if (tvOppMeta != null && !TextUtils.isEmpty(opponentMeta)) tvOppMeta.setText(opponentMeta);
+        if (tvSchedule != null && !TextUtils.isEmpty(schedule)) tvSchedule.setText(schedule);
+        if (tvVenue != null && !TextUtils.isEmpty(venue)) tvVenue.setText(venue);
+        if (tvStatus != null && !TextUtils.isEmpty(status)) tvStatus.setText(status.toUpperCase());
+
         btnBackTracker.setOnClickListener(v -> finish());
 
         btnContactOpponentTracker.setOnClickListener(v -> {
             Intent intent = new Intent(this, ChatActivity.class);
-            intent.putExtra("opponent_name", "Ardi “The Hammer”");
-            intent.putExtra("opponent_username", "ardi_hammer");
+            if (opponentId > 0) intent.putExtra("opponent_id", opponentId);
+            if (!TextUtils.isEmpty(opponentName)) intent.putExtra("opponent_name", opponentName);
+            if (!TextUtils.isEmpty(opponentUsername)) intent.putExtra("opponent_username", opponentUsername);
             startActivity(intent);
         });
 

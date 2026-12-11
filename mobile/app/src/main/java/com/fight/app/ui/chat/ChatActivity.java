@@ -188,7 +188,7 @@ public class ChatActivity extends AppCompatActivity {
         ChatApi.getMessages(token, opponentId, new ApiCallback<List<ChatMessage>>() {
             @Override
             public void onSuccess(List<ChatMessage> data) {
-                if (data != null && !data.isEmpty()) {
+                if (data != null) {
                     messageList.removeAllViews();
                     for (ChatMessage msg : data) {
                         if (msg.senderId == myId) {
@@ -197,7 +197,9 @@ public class ChatActivity extends AppCompatActivity {
                             addInboundMessage(msg.content);
                         }
                     }
-                    scrollChat.post(() -> scrollChat.fullScroll(View.FOCUS_DOWN));
+                    if (!data.isEmpty()) {
+                        scrollChat.post(() -> scrollChat.fullScroll(View.FOCUS_DOWN));
+                    }
                 }
             }
 

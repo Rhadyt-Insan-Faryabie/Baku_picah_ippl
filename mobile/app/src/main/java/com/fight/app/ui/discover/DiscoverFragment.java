@@ -361,7 +361,7 @@ public class DiscoverFragment extends Fragment {
                 public void onSuccess(SwipeResult data) {
                     if (!isAdded()) return;
                     if (data != null && data.matched) {
-                        showMutualMatchDialog(name);
+                        showMutualMatchDialog(current.fighter);
                     } else {
                         Toast.makeText(requireContext(), "Kamu menantang " + name + ". Menunggu respons mereka.", Toast.LENGTH_SHORT).show();
                     }
@@ -388,8 +388,9 @@ public class DiscoverFragment extends Fragment {
         }
     }
 
-    private void showMutualMatchDialog(String opponentName) {
-        if (!isAdded()) return;
+    private void showMutualMatchDialog(Fighter opponent) {
+        if (!isAdded() || opponent == null) return;
+        String opponentName = opponent.displayName();
         Dialog dialog = new Dialog(requireContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.dialog_mutual_match);
@@ -408,7 +409,11 @@ public class DiscoverFragment extends Fragment {
 
         btnOpenChat.setOnClickListener(v -> {
             dialog.dismiss();
-            startActivity(new Intent(requireContext(), ChatActivity.class));
+            Intent intent = new Intent(requireContext(), ChatActivity.class);
+            intent.putExtra("opponent_id", opponent.id);
+            intent.putExtra("opponent_name", opponentName);
+            intent.putExtra("opponent_username", opponent.username);
+            startActivity(intent);
         });
 
         btnContinueDiscovery.setOnClickListener(v -> dialog.dismiss());

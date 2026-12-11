@@ -165,7 +165,22 @@ public class BoutsFragment extends Fragment {
 
         btnTrackBout.setOnClickListener(v -> {
             Intent intent = new Intent(requireContext(), BoutTrackerActivity.class);
-            if (activeBout != null) intent.putExtra("bout_id", activeBout.id);
+            if (activeBout != null) {
+                intent.putExtra("bout_id", activeBout.id);
+                intent.putExtra("schedule", !android.text.TextUtils.isEmpty(activeBout.notes) ? activeBout.notes : activeBout.scheduledAt);
+                intent.putExtra("venue", !android.text.TextUtils.isEmpty(activeBout.venueName) ? activeBout.venueName : activeBout.location);
+                intent.putExtra("status", activeBout.status);
+                Fighter other = getOtherFighter(activeBout);
+                if (other != null) {
+                    intent.putExtra("opponent_id", other.id);
+                    intent.putExtra("opponent_name", other.displayName());
+                    intent.putExtra("opponent_username", other.username);
+                    intent.putExtra("opponent_meta", String.format(java.util.Locale.getDefault(),
+                            "MMA · %.1f kg · %s",
+                            other.weightKg != null ? other.weightKg : 0.0,
+                            !android.text.TextUtils.isEmpty(other.city) ? other.city : "-"));
+                }
+            }
             startActivity(intent);
         });
 
