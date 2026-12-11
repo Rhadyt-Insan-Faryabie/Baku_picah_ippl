@@ -27,6 +27,9 @@ try:
                 conn.execute(text(ddl))
             except Exception:
                 pass
+    # Auto-seed initial admin & sample fighters on a fresh cloud database
+    from database.seeders.seed import seed
+    seed()
 except Exception:
     pass
 

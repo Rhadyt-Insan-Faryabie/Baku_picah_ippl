@@ -35,7 +35,10 @@ class Settings(BaseSettings):
     @property
     def database_url(self) -> str:
         if self.database_url_override:
-            return self.database_url_override
+            url = self.database_url_override.strip()
+            if url.startswith("mysql://"):
+                return url.replace("mysql://", "mysql+pymysql://", 1)
+            return url
         return (
             f"mysql+pymysql://{self.db_user}:{self.db_password}"
             f"@{self.db_host}:{self.db_port}/{self.db_name}?charset=utf8mb4"
