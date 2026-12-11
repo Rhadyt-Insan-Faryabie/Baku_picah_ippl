@@ -32,7 +32,7 @@ import okhttp3.Response;
 public final class ApiClient {
 
     /** 10.0.2.2 is the host machine as seen from the Android emulator. */
-    public static final String BASE_URL = "http://10.0.2.2:8000/api";
+    public static final String BASE_URL = "https://bakupicahippl-production.up.railway.app/api";
 
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
