@@ -208,8 +208,7 @@ public class DiscoverFragment extends Fragment {
     private void loadRecommendations() {
         String token = SessionManager.getToken(requireContext());
         if (token == null || token.isEmpty()) {
-            // Not logged in: show fallback sample card
-            showSampleFallback();
+            showEmptyState();
             return;
         }
 
@@ -232,12 +231,10 @@ public class DiscoverFragment extends Fragment {
             public void onError(String message) {
                 if (!isAdded()) return;
                 setLoadingState(false);
-                // Fallback to sample if server unreachable or error
                 if (queue.isEmpty()) {
-                    showSampleFallback();
-                } else {
-                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                    showEmptyState();
                 }
+                Toast.makeText(requireContext(), "Gagal memuat daftar petarung: " + message, Toast.LENGTH_SHORT).show();
             }
         });
     }
