@@ -77,9 +77,9 @@ public class BoutTrackerActivity extends AppCompatActivity {
             popup.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == 1) {
                     Intent intent = new Intent(this, DepositCheckoutActivity.class);
+                    intent.putExtra("bout_id", boutId);
                     startActivity(intent);
                 } else if (item.getItemId() == 4) {
-                    int boutId = getIntent().getIntExtra("bout_id", 1);
                     new android.app.AlertDialog.Builder(this)
                             .setTitle("Batalkan Laga (No Contest / NC)")
                             .setMessage("Laga akan dicatat sebagai No Contest (NC). Deposit Rp50.000 dikembalikan ke masing-masing petarung (biaya admin Rp5.000 tetap terpotong).")
