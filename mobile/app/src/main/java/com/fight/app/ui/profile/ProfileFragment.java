@@ -1,8 +1,11 @@
 package com.fight.app.ui.profile;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -106,6 +109,7 @@ public class ProfileFragment extends Fragment {
     private void setupListeners() {
         btnEditProfile.setOnClickListener(v -> {
             Intent intent = new Intent(requireContext(), ProfileSetupActivity.class);
+            intent.putExtra("is_edit", true);
             startActivity(intent);
         });
 
@@ -140,6 +144,9 @@ public class ProfileFragment extends Fragment {
     }
 
     private void populateData(@NonNull Fighter f) {
+        // Profile photo (from uploaded KTP / photo data URL)
+        applyProfilePhoto(f.ktpImageUrl);
+
         // Name & Nickname
         String name = f.displayName();
         tvProfileName.setText(name != null ? name.toUpperCase(Locale.ROOT) : "PETARUNG");
@@ -194,6 +201,24 @@ public class ProfileFragment extends Fragment {
         tvCity.setText(f.city != null && !f.city.isEmpty() ? f.city : "Belum diatur");
     }
 
+    private void applyProfilePhoto(@Nullable String dataUrl) {
+        if (TextUtils.isEmpty(dataUrl) || ivProfilePortrait == null) return;
+        try {
+            String base64Part = dataUrl;
+            int commaIdx = dataUrl.indexOf(',');
+            if (commaIdx >= 0) {
+                base64Part = dataUrl.substring(commaIdx + 1);
+            }
+            byte[] bytes = Base64.decode(base64Part, Base64.DEFAULT);
+            Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bmp != null) {
+                ivProfilePortrait.setImageBitmap(bmp);
+            }
+        } catch (Exception ignored) {
+            // Keep default portrait on decode failure
+        }
+    }
+
     private void showSettingsMenu(View anchor) {
         PopupMenu popup = new PopupMenu(requireContext(), anchor);
         popup.getMenu().add(0, 1, 0, "Edit Profil Fighter");
@@ -202,7 +227,9 @@ public class ProfileFragment extends Fragment {
 
         popup.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) {
-                startActivity(new Intent(requireContext(), ProfileSetupActivity.class));
+                Intent intent = new Intent(requireContext(), ProfileSetupActivity.class);
+                intent.putExtra("is_edit", true);
+                startActivity(intent);
                 return true;
             } else if (item.getItemId() == 2) {
                 Toast.makeText(requireContext(), "Baku Picah menjamin fair play & escrow resmi.", Toast.LENGTH_SHORT).show();

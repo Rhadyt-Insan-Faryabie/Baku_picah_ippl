@@ -93,7 +93,6 @@ public class ProfileSetupActivity extends AppCompatActivity {
     private TextInputEditText etLosses;
     private TextInputEditText etDraws;
     private TextInputEditText etGym;
-    private TextInputEditText etCoach;
     private TextInputEditText etBio;
     private Spinner spPayoutMethod;
     private TextInputEditText etPayoutAccount;
@@ -116,6 +115,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
         setupPhotoPicker();
         setupStep1();
         setupStep2();
+        prefillExistingProfile();
 
         showStep(1);
     }
@@ -155,7 +155,6 @@ public class ProfileSetupActivity extends AppCompatActivity {
         etLosses = findViewById(R.id.etLosses);
         etDraws = findViewById(R.id.etDraws);
         etGym = findViewById(R.id.etGym);
-        etCoach = findViewById(R.id.etCoach);
         etBio = findViewById(R.id.etBio);
         spPayoutMethod = findViewById(R.id.spPayoutMethod);
         etPayoutAccount = findViewById(R.id.etPayoutAccount);
@@ -273,6 +272,86 @@ public class ProfileSetupActivity extends AppCompatActivity {
         if (chipBoxing != null) chipBoxing.setChecked(true);
 
         btnSaveProfile.setOnClickListener(v -> saveProfile());
+    }
+
+    private void prefillExistingProfile() {
+        String token = SessionManager.getToken(this);
+        if (TextUtils.isEmpty(token)) return;
+
+        AuthApi.me(token, new ApiCallback<Fighter>() {
+            @Override
+            public void onSuccess(Fighter f) {
+                if (isFinishing() || f == null) return;
+                if (!TextUtils.isEmpty(f.fullName)) etFullName.setText(f.fullName);
+                if (!TextUtils.isEmpty(f.phone) && etPhone != null) etPhone.setText(f.phone);
+                if (f.heightCm != null && f.heightCm > 0) {
+                    etHeight.setText(String.format(Locale.US, "%.0f", f.heightCm));
+                }
+                if (f.weightKg != null && f.weightKg > 0) {
+                    etWeight.setText(String.format(Locale.US, "%.1f", f.weightKg));
+                }
+                if (!TextUtils.isEmpty(f.city)) {
+                    for (int i = 0; i < cityOptions.size(); i++) {
+                        if (cityOptions.get(i).equalsIgnoreCase(f.city)) {
+                            spCity.setSelection(i);
+                            break;
+                        }
+                    }
+                }
+                if (f.martialArts != null && !f.martialArts.isEmpty()) {
+                    for (int i = 0; i < cgMartialArts.getChildCount(); i++) {
+                        View child = cgMartialArts.getChildAt(i);
+                        if (child instanceof Chip) {
+                            Chip chip = (Chip) child;
+                            boolean match = false;
+                            for (String ma : f.martialArts) {
+                                if (chip.getText().toString().equalsIgnoreCase(ma)) {
+                                    match = true;
+                                    break;
+                                }
+                            }
+                            chip.setChecked(match);
+                        }
+                    }
+                }
+                etWins.setText(String.valueOf(f.wins));
+                etLosses.setText(String.valueOf(f.losses));
+                etDraws.setText(String.valueOf(f.draws));
+
+                if (!TextUtils.isEmpty(f.payoutMethod) && spPayoutMethod != null && spPayoutMethod.getAdapter() != null) {
+                    for (int i = 0; i < spPayoutMethod.getAdapter().getCount(); i++) {
+                        if (spPayoutMethod.getAdapter().getItem(i).toString().equalsIgnoreCase(f.payoutMethod)) {
+                            spPayoutMethod.setSelection(i);
+                            break;
+                        }
+                    }
+                }
+                if (!TextUtils.isEmpty(f.payoutAccount) && etPayoutAccount != null) {
+                    etPayoutAccount.setText(f.payoutAccount);
+                }
+                if (!TextUtils.isEmpty(f.ktpImageUrl)) {
+                    selectedKtpDataUrl = f.ktpImageUrl;
+                    try {
+                        String b64 = f.ktpImageUrl;
+                        int idx = b64.indexOf(',');
+                        if (idx >= 0) b64 = b64.substring(idx + 1);
+                        byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                        Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                        if (bmp != null) {
+                            ivPhotoPreview.setImageBitmap(bmp);
+                            ivPhotoPreview.setVisibility(View.VISIBLE);
+                            ivDefaultCamera.setVisibility(View.GONE);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // Keep defaults if network fails
+            }
+        });
     }
 
     private void showDatePicker() {
@@ -510,8 +589,21 @@ public class ProfileSetupActivity extends AppCompatActivity {
             @Override
             public void onSuccess(Fighter data) {
                 setLoading(false);
+                if (data != null) {
+                    SessionManager.save(
+                            ProfileSetupActivity.this,
+                            token,
+                            data.id,
+                            data.username,
+                            data.displayName()
+                    );
+                }
                 Toast.makeText(ProfileSetupActivity.this, "Profil petarung berhasil disimpan!", Toast.LENGTH_SHORT).show();
-                goToMain();
+                if (getIntent().getBooleanExtra("is_edit", false)) {
+                    finish();
+                } else {
+                    goToMain();
+                }
             }
 
             @Override

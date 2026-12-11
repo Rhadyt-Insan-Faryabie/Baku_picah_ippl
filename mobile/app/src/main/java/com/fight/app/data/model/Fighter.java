@@ -38,6 +38,9 @@ public class Fighter {
     @SerializedName("payout_account")
     public String payoutAccount;
 
+    @SerializedName("ktp_image_url")
+    public String ktpImageUrl;
+
     public int wins;
     public int losses;
     public int draws;

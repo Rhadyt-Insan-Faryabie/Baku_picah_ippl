@@ -853,45 +853,6 @@
                         app:srcCompat="@drawable/bp_ic_map_pin" />
                 </FrameLayout>
 
-                <!-- Pelatih Pendamping -->
-                <com.google.android.material.textview.MaterialTextView
-                    style="@style/TextAppearance.BP.Login.Label"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/setup_coach_label" />
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etCoach"
-                        style="@style/TextAppearance.BP.Login.Body"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bp_login_input"
-                        android:hint="Contoh: Coach Dimas Putra"
-                        android:imeOptions="actionNext"
-                        android:inputType="textPersonName"
-                        android:minHeight="52dp"
-                        android:paddingStart="14dp"
-                        android:paddingTop="14dp"
-                        android:paddingEnd="44dp"
-                        android:paddingBottom="14dp"
-                        android:singleLine="true"
-                        android:textColorHint="@color/bp_login_muted" />
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:layout_gravity="end|center_vertical"
-                        android:layout_marginEnd="14dp"
-                        android:importantForAccessibility="no"
-                        app:srcCompat="@drawable/bp_ic_user" />
-                </FrameLayout>
-
                 <!-- Bio Singkat -->
                 <com.google.android.material.textview.MaterialTextView
                     style="@style/TextAppearance.BP.Login.Label"
@@ -986,7 +947,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:checked="true"
-                    android:text="@string/setup_agreement"
+                    android:text="Saya bersedia mengikuti aturan fair play, memakai pelindung, dan bertanding secara sportif."
                     android:textColor="@color/bp_login_muted"
                     android:textSize="12sp"
                     app:buttonTint="@color/bp_login_accent" />
