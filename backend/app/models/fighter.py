@@ -2,6 +2,7 @@
 from datetime import datetime
 
 from sqlalchemy import JSON, DateTime, Float, Integer, String, Text, func
+from sqlalchemy.dialects.mysql import LONGTEXT
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -31,7 +32,9 @@ class Fighter(Base):
     payout_account: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
     # Foto KTP / identitas verifikasi (Base64 data URL atau URL berkas)
-    ktp_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ktp_image_url: Mapped[str | None] = mapped_column(
+        Text().with_variant(LONGTEXT, "mysql"), nullable=True
+    )
 
     # Status verifikasi identitas oleh admin (akun tetap aktif langsung saat daftar)
     verification_status: Mapped[str] = mapped_column(String(30), default="Awaiting Verification")

@@ -199,7 +199,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
             if (is == null) return null;
             Bitmap raw = BitmapFactory.decodeStream(is);
             if (raw == null) return null;
-            int maxDim = 640;
+            int maxDim = 512;
             int w = raw.getWidth();
             int h = raw.getHeight();
             Bitmap scaled = raw;
@@ -208,7 +208,7 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 scaled = Bitmap.createScaledBitmap(raw, Math.round(w * scale), Math.round(h * scale), true);
             }
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            scaled.compress(Bitmap.CompressFormat.JPEG, 70, baos);
+            scaled.compress(Bitmap.CompressFormat.JPEG, 60, baos);
             return "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
         } catch (Exception e) {
             return null;
@@ -500,8 +500,10 @@ public class ProfileSetupActivity extends AppCompatActivity {
     private void handleBack() {
         if (currentStep == 2) {
             showStep(1);
-        } else {
+        } else if (getIntent().getBooleanExtra("is_edit", false)) {
             finish();
+        } else {
+            Toast.makeText(this, "Lengkapi profil terlebih dahulu untuk masuk ke aplikasi", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -509,8 +511,10 @@ public class ProfileSetupActivity extends AppCompatActivity {
     public void onBackPressed() {
         if (currentStep == 2) {
             showStep(1);
-        } else {
+        } else if (getIntent().getBooleanExtra("is_edit", false)) {
             super.onBackPressed();
+        } else {
+            Toast.makeText(this, "Lengkapi profil terlebih dahulu untuk masuk ke aplikasi", Toast.LENGTH_SHORT).show();
         }
     }
 

@@ -1,11 +1,18 @@
 package com.fight.app;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
+import com.fight.app.data.SessionManager;
+import com.fight.app.data.api.ApiCallback;
+import com.fight.app.data.api.AuthApi;
+import com.fight.app.data.model.Fighter;
+import com.fight.app.ui.auth.ProfileSetupActivity;
+import com.fight.app.ui.auth.WelcomeActivity;
 import com.fight.app.ui.bouts.BoutsFragment;
 import com.fight.app.ui.discover.DiscoverFragment;
 import com.fight.app.ui.matches.MatchesFragment;
@@ -34,6 +41,36 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             bottomNav.setSelectedItemId(R.id.nav_discover);
         }
+
+        verifyProfileComplete();
+    }
+
+    private void verifyProfileComplete() {
+        String token = SessionManager.getToken(this);
+        if (TextUtils.isEmpty(token)) {
+            Intent intent = new Intent(this, WelcomeActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
+        AuthApi.me(token, new ApiCallback<Fighter>() {
+            @Override
+            public void onSuccess(Fighter fighter) {
+                if (isFinishing()) return;
+                if (fighter != null && !fighter.isProfileComplete()) {
+                    Intent intent = new Intent(MainActivity.this, ProfileSetupActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // Keep user in app on transient network errors
+            }
+        });
     }
 
     private void switchFragment(int itemId) {
