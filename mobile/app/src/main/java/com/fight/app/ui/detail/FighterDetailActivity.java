@@ -1,9 +1,12 @@
 package com.fight.app.ui.detail;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.Toast;
@@ -108,31 +111,57 @@ public class FighterDetailActivity extends AppCompatActivity {
         String username = intent.getStringExtra("username");
         if (!TextUtils.isEmpty(username)) {
             tvNickname.setText("@" + username.toUpperCase(Locale.ROOT));
+        } else {
+            tvNickname.setText("FIGHTER AMATIR");
         }
 
         String city = intent.getStringExtra("city");
-        if (TextUtils.isEmpty(city)) city = "Bandung";
-        tvSubtitle.setText("26 tahun · " + city + " · 3,2 km");
+        tvSubtitle.setText(!TextUtils.isEmpty(city) ? city : "Indonesia");
 
-        int wins = intent.getIntExtra("wins", 5);
-        int losses = intent.getIntExtra("losses", 2);
+        int wins = intent.getIntExtra("wins", 0);
+        int losses = intent.getIntExtra("losses", 0);
         int draws = intent.getIntExtra("draws", 0);
         tvWins.setText(String.valueOf(wins));
         tvLosses.setText(String.valueOf(losses));
         tvDraws.setText(String.valueOf(draws));
 
         String weightClass = intent.getStringExtra("weight_class");
-        if (TextUtils.isEmpty(weightClass)) weightClass = "Lightweight";
+        if (TextUtils.isEmpty(weightClass)) weightClass = "MMA";
 
         ArrayList<String> disciplines = intent.getStringArrayListExtra("martial_arts");
         String discStr = disciplines != null && !disciplines.isEmpty()
                 ? TextUtils.join(", ", disciplines)
-                : "Boxing";
+                : "MMA";
         tvDiscipline.setText(discStr + " / " + weightClass);
 
-        double weight = intent.getDoubleExtra("weight_kg", 64.5);
-        double height = intent.getDoubleExtra("height_cm", 174.0);
-        tvWeightHeight.setText(String.format(Locale.US, "%.1f kg / %.0f cm", weight, height));
+        double weight = intent.getDoubleExtra("weight_kg", 0.0);
+        double height = intent.getDoubleExtra("height_cm", 0.0);
+        if (weight > 0 && height > 0) {
+            tvWeightHeight.setText(String.format(Locale.US, "%.1f kg / %.0f cm", weight, height));
+        } else if (weight > 0) {
+            tvWeightHeight.setText(String.format(Locale.US, "%.1f kg", weight));
+        } else {
+            tvWeightHeight.setText("-");
+        }
+
+        if (tvStanceExp != null) tvStanceExp.setText("Amatir / Sparring");
+        if (tvGym != null) tvGym.setText("Lokasi Bebas / Mandiri");
+        if (tvBio != null) tvBio.setText("Petarung terdaftar Baku Picah. Siap bertanding secara sportif.");
+
+        String photoDataUrl = intent.getStringExtra("ktp_image_url");
+        if (!TextUtils.isEmpty(photoDataUrl) && ivPortrait != null) {
+            try {
+                String b64 = photoDataUrl;
+                int idx = b64.indexOf(',');
+                if (idx >= 0) b64 = b64.substring(idx + 1);
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (bmp != null) {
+                    ivPortrait.setImageBitmap(bmp);
+                }
+            } catch (Exception ignored) {
+            }
+        }
 
         int matchScore = intent.getIntExtra("match_score", 92);
         tvMatchScore.setText(matchScore + "%");

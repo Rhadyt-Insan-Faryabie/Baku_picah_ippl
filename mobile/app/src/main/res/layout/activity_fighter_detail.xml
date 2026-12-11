@@ -417,7 +417,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="FIGHT HISTORY"
-                android:textSize="26sp" />
+                android:textSize="26sp"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -425,7 +426,8 @@
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="16dp"
+                android:visibility="gone">
 
                 <!-- History 1 -->
                 <LinearLayout
@@ -581,7 +583,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="HIGHLIGHT"
-                android:textSize="26sp" />
+                android:textSize="26sp"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/layoutHighlight"
@@ -590,7 +593,8 @@
                 android:layout_marginTop="10dp"
                 android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:visibility="gone">
 
                 <FrameLayout
                     android:layout_width="108dp"
@@ -672,7 +676,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Kecocokan AI bukan penilaian kesehatan. Sepakati intensitas, aturan, dan pengawasan pelatih."
+                    android:text="Kecocokan AI bukan penilaian kesehatan. Sepakati intensitas, aturan, dan lokasi tanding bersama lawan."
                     android:textColor="@color/bp_login_muted"
                     android:textSize="12sp"
                     app:lineHeight="16sp" />

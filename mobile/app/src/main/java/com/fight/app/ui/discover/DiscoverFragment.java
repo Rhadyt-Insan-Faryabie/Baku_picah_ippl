@@ -439,6 +439,9 @@ public class DiscoverFragment extends Fragment {
             if (current.fighter.martialArts != null) {
                 intent.putStringArrayListExtra("martial_arts", new ArrayList<>(current.fighter.martialArts));
             }
+            if (!TextUtils.isEmpty(current.fighter.ktpImageUrl)) {
+                intent.putExtra("ktp_image_url", current.fighter.ktpImageUrl);
+            }
         }
         intent.putExtra("match_score", (int) Math.round(current.score * 100));
         startActivity(intent);
