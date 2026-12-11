@@ -25,6 +25,13 @@ public final class MatchApi {
         ApiClient.get("/match/matches", token, MATCH_LIST_TYPE, callback);
     }
 
+    public static void getIncomingChallenges(
+            String token,
+            ApiCallback<List<com.fight.app.data.model.MatchItem>> callback
+    ) {
+        ApiClient.get("/match/incoming", token, MATCH_LIST_TYPE, callback);
+    }
+
     public static void getRecommendations(
             String token,
             boolean sameWeightClassOnly,

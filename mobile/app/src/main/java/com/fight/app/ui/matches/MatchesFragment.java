@@ -1,9 +1,14 @@
 package com.fight.app.ui.matches;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -59,7 +64,18 @@ public class MatchesFragment extends Fragment {
 
     private ConversationAdapter adapter;
     private final List<MatchItem> allMatches = new ArrayList<>();
+    private final List<MatchItem> incomingChallenges = new ArrayList<>();
     private int currentFilter = 0; // 0: Semua, 1: Unread, 2: Tantangan
+    private final Handler pollHandler = new Handler(Looper.getMainLooper());
+    private final Runnable pollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isAdded()) {
+                loadMatches(true);
+                pollHandler.postDelayed(this, 5000L);
+            }
+        }
+    };
 
     @Nullable
     @Override
@@ -82,7 +98,15 @@ public class MatchesFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        loadMatches();
+        loadMatches(false);
+        pollHandler.removeCallbacks(pollRunnable);
+        pollHandler.postDelayed(pollRunnable, 5000L);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        pollHandler.removeCallbacks(pollRunnable);
     }
 
     private void initViews(View view) {
@@ -130,29 +154,55 @@ public class MatchesFragment extends Fragment {
         chipFilterChallenges.setOnClickListener(v -> applyFilter(2));
 
         btnViewChallenge.setOnClickListener(v -> {
-            Intent intent = new Intent(requireContext(), FighterDetailActivity.class);
-            intent.putExtra("full_name", "Deni “Southpaw”");
-            intent.putExtra("username", "deni_southpaw");
-            intent.putExtra("city", "Cimahi");
-            intent.putExtra("weight_kg", 64.0);
-            intent.putExtra("height_cm", 170.0);
-            intent.putExtra("weight_class", "Lightweight");
-            intent.putExtra("wins", 4);
-            intent.putExtra("losses", 1);
-            intent.putExtra("draws", 0);
-            intent.putExtra("match_score", 89);
-            startActivity(intent);
+            if (incomingChallenges.isEmpty() || getContext() == null) return;
+            MatchItem top = incomingChallenges.get(0);
+            if (top.fighter == null) return;
+            String token = SessionManager.getToken(requireContext());
+            if (TextUtils.isEmpty(token)) return;
+            btnViewChallenge.setEnabled(false);
+            MatchApi.like(token, top.fighter.id, new ApiCallback<com.fight.app.data.model.SwipeResult>() {
+                @Override
+                public void onSuccess(com.fight.app.data.model.SwipeResult result) {
+                    if (!isAdded()) return;
+                    btnViewChallenge.setEnabled(true);
+                    Toast.makeText(requireContext(), "Match! Sekarang kamu bisa chat dengan " + top.fighter.displayName(), Toast.LENGTH_SHORT).show();
+                    loadMatches(true);
+                }
+
+                @Override
+                public void onError(String message) {
+                    if (!isAdded()) return;
+                    btnViewChallenge.setEnabled(true);
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                }
+            });
         });
 
         btnDismissChallenge.setOnClickListener(v -> {
-            layoutIncomingChallenge.animate()
-                    .alpha(0f)
-                    .setDuration(200)
-                    .withEndAction(() -> {
-                        layoutIncomingChallenge.setVisibility(View.GONE);
+            if (incomingChallenges.isEmpty() || getContext() == null) {
+                layoutIncomingChallenge.setVisibility(View.GONE);
+                return;
+            }
+            MatchItem top = incomingChallenges.get(0);
+            String token = SessionManager.getToken(requireContext());
+            if (!TextUtils.isEmpty(token) && top.fighter != null) {
+                MatchApi.pass(token, top.fighter.id, new ApiCallback<com.fight.app.data.model.SwipeResult>() {
+                    @Override
+                    public void onSuccess(com.fight.app.data.model.SwipeResult result) {
+                        if (!isAdded()) return;
                         Toast.makeText(requireContext(), "Tantangan dilewati.", Toast.LENGTH_SHORT).show();
-                    })
-                    .start();
+                        loadMatches(true);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (!isAdded()) return;
+                        layoutIncomingChallenge.setVisibility(View.GONE);
+                    }
+                });
+            } else {
+                layoutIncomingChallenge.setVisibility(View.GONE);
+            }
         });
     }
 
@@ -184,10 +234,23 @@ public class MatchesFragment extends Fragment {
                 if (m.unread) filtered.add(m);
             }
         } else if (currentFilter == 2) {
-            // Challenges: focus on incoming challenge card
-            layoutIncomingChallenge.setVisibility(View.VISIBLE);
-            layoutIncomingChallenge.setAlpha(1f);
-            filtered.addAll(allMatches);
+            if (!incomingChallenges.isEmpty()) {
+                bindTopIncomingChallenge();
+                layoutIncomingChallenge.setVisibility(View.VISIBLE);
+                layoutIncomingChallenge.setAlpha(1f);
+            } else {
+                layoutIncomingChallenge.setVisibility(View.GONE);
+            }
+        }
+
+        if (currentFilter != 2) {
+            if (!incomingChallenges.isEmpty()) {
+                bindTopIncomingChallenge();
+                layoutIncomingChallenge.setVisibility(View.VISIBLE);
+                layoutIncomingChallenge.setAlpha(1f);
+            } else {
+                layoutIncomingChallenge.setVisibility(View.GONE);
+            }
         }
 
         adapter.setItems(filtered);
@@ -196,7 +259,46 @@ public class MatchesFragment extends Fragment {
         rvConversations.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    private void loadMatches() {
+    private void bindTopIncomingChallenge() {
+        if (incomingChallenges.isEmpty()) return;
+        MatchItem top = incomingChallenges.get(0);
+        Fighter f = top.fighter;
+        if (f == null) return;
+
+        tvIncomingCount.setText(incomingChallenges.size() + " menunggu");
+        tvIncomingName.setText(f.displayName());
+
+        StringBuilder specs = new StringBuilder();
+        if (f.martialArts != null && !f.martialArts.isEmpty()) {
+            specs.append(TextUtils.join(", ", f.martialArts));
+        } else {
+            specs.append("MMA");
+        }
+        if (f.weightKg != null && f.weightKg > 0) {
+            specs.append(" · ").append(String.format(java.util.Locale.US, "%.0f kg", f.weightKg));
+        }
+        if (!TextUtils.isEmpty(f.city)) {
+            specs.append(" · ").append(f.city);
+        }
+        tvIncomingSpecs.setText(specs.toString());
+        btnViewChallenge.setText("Terima & Match");
+
+        if (!TextUtils.isEmpty(f.ktpImageUrl) && ivIncomingAvatar != null) {
+            try {
+                String b64 = f.ktpImageUrl;
+                int idx = b64.indexOf(',');
+                if (idx >= 0) b64 = b64.substring(idx + 1);
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (bmp != null) {
+                    ivIncomingAvatar.setImageBitmap(bmp);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void loadMatches(boolean silent) {
         if (getContext() == null) return;
         String token = SessionManager.getToken(requireContext());
 
@@ -205,7 +307,30 @@ public class MatchesFragment extends Fragment {
             return;
         }
 
-        progressBarMatches.setVisibility(View.VISIBLE);
+        if (!silent) {
+            progressBarMatches.setVisibility(View.VISIBLE);
+        }
+
+        MatchApi.getIncomingChallenges(token, new ApiCallback<List<MatchItem>>() {
+            @Override
+            public void onSuccess(List<MatchItem> incoming) {
+                if (!isAdded()) return;
+                incomingChallenges.clear();
+                if (incoming != null) {
+                    incomingChallenges.addAll(incoming);
+                }
+                chipFilterChallenges.setText(incomingChallenges.isEmpty()
+                        ? "Tantangan"
+                        : "Tantangan " + incomingChallenges.size());
+                filterList();
+            }
+
+            @Override
+            public void onError(String message) {
+                // Keep previous incoming state on transient error
+            }
+        });
+
         MatchApi.getMatches(token, new ApiCallback<List<MatchItem>>() {
             @Override
             public void onSuccess(List<MatchItem> data) {
@@ -215,23 +340,17 @@ public class MatchesFragment extends Fragment {
                 if (data != null && !data.isEmpty()) {
                     allMatches.clear();
                     allMatches.addAll(data);
-                    // Enhance loaded matches with realistic preview messages if empty
                     for (int i = 0; i < allMatches.size(); i++) {
                         MatchItem item = allMatches.get(i);
                         if (TextUtils.isEmpty(item.lastMessage)) {
-                            if (i == 0) {
-                                item.lastMessage = "Siap, 24 Oktober di Garuda ya.";
-                                item.lastMessageTime = "10:42";
-                                item.statusLabel = "Proposal disepakati";
-                                item.unread = true;
-                            } else {
-                                item.lastMessage = "Halo! Kapan ada waktu luang untuk sparring?";
-                                item.lastMessageTime = "Kemarin";
-                                item.statusLabel = "Mutual match";
-                                item.unread = false;
-                            }
+                            item.lastMessage = "Mutual match · Ketuk untuk mulai obrolan";
+                            item.lastMessageTime = "Baru";
+                            item.statusLabel = "Mutual match";
+                            item.unread = false;
                         }
                     }
+                    chipFilterAll.setText("Semua " + allMatches.size());
+                    chipFilterUnread.setText("Belum dibaca 0");
                     filterList();
                 } else {
                     showEmptyMatches();
@@ -242,14 +361,16 @@ public class MatchesFragment extends Fragment {
             public void onError(String message) {
                 if (!isAdded()) return;
                 progressBarMatches.setVisibility(View.GONE);
-                showEmptyMatches();
+                if (!silent) {
+                    showEmptyMatches();
+                }
             }
         });
     }
 
     private void showEmptyMatches() {
         allMatches.clear();
-        if (layoutIncomingChallenge != null) {
+        if (incomingChallenges.isEmpty() && layoutIncomingChallenge != null) {
             layoutIncomingChallenge.setVisibility(View.GONE);
         }
         chipFilterAll.setText("Semua 0");

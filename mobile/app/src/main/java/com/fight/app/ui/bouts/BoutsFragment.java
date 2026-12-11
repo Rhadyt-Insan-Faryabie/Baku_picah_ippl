@@ -3,6 +3,8 @@ package com.fight.app.ui.bouts;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -68,6 +70,16 @@ public class BoutsFragment extends Fragment {
 
     private BoutItem activeBout;
     private int myUserId = 0;
+    private final Handler boutPollHandler = new Handler(Looper.getMainLooper());
+    private final Runnable boutPollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isAdded()) {
+                loadBouts();
+                boutPollHandler.postDelayed(this, 5000L);
+            }
+        }
+    };
 
     @Nullable
     @Override
@@ -93,6 +105,14 @@ public class BoutsFragment extends Fragment {
     public void onResume() {
         super.onResume();
         loadBouts();
+        boutPollHandler.removeCallbacks(boutPollRunnable);
+        boutPollHandler.postDelayed(boutPollRunnable, 5000L);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        boutPollHandler.removeCallbacks(boutPollRunnable);
     }
 
     private void initViews(View view) {

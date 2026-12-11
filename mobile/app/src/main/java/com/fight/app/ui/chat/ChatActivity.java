@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -74,10 +76,29 @@ public class ChatActivity extends AppCompatActivity {
         loadChatPermission();
     }
 
+    private final Handler chatPollHandler = new Handler(Looper.getMainLooper());
+    private final Runnable chatPollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isFinishing()) {
+                loadMessages();
+                chatPollHandler.postDelayed(this, 3000L);
+            }
+        }
+    };
+
     @Override
     protected void onResume() {
         super.onResume();
         loadChatPermission();
+        chatPollHandler.removeCallbacks(chatPollRunnable);
+        chatPollHandler.postDelayed(chatPollRunnable, 3000L);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        chatPollHandler.removeCallbacks(chatPollRunnable);
     }
 
     private void initViews() {

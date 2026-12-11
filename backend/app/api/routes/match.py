@@ -187,3 +187,39 @@ def list_matches(
     ]
     items.sort(key=lambda item: item.score, reverse=True)
     return items
+
+
+@router.get("/incoming", response_model=list[MatchItem])
+def list_incoming_challenges(
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """List fighters who liked/challenged you that you haven't swiped back yet."""
+    swiped_by_me = set(
+        db.scalars(
+            select(Swipe.target_id).where(Swipe.actor_id == current_user.id)
+        ).all()
+    )
+    liked_me = set(
+        db.scalars(
+            select(Swipe.actor_id).where(
+                Swipe.target_id == current_user.id, Swipe.action == LIKE
+            )
+        ).all()
+    )
+
+    pending_ids = liked_me - swiped_by_me
+    if not pending_ids:
+        return []
+
+    fighters = db.scalars(select(Fighter).where(Fighter.id.in_(pending_ids))).all()
+    items = [
+        MatchItem(
+            fighter=fighter,
+            score=score_match(current_user, fighter),
+            reasons=match_reasons(current_user, fighter),
+        )
+        for fighter in fighters
+    ]
+    items.sort(key=lambda item: item.score, reverse=True)
+    return items
