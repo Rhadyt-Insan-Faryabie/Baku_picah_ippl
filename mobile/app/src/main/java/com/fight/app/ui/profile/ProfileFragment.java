@@ -232,7 +232,14 @@ public class ProfileFragment extends Fragment {
                 startActivity(intent);
                 return true;
             } else if (item.getItemId() == 2) {
-                Toast.makeText(requireContext(), "Baku Picah menjamin fair play & escrow resmi.", Toast.LENGTH_SHORT).show();
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Ketentuan Fair Play & Escrow")
+                        .setMessage("1. Deposit Komitmen: Rp55.000 per petarung (Rp50.000 jaminan escrow + Rp5.000 biaya sistem).\n\n"
+                                + "2. Jadwal Otomatis: Laga otomatis terkunci (Confirmed) setelah kedua pihak melunasi deposit.\n\n"
+                                + "3. Auto-Refund: Jaminan Rp50.000 otomatis kembali ke DANA/rekening saat laga selesai atau batal (No Contest jika berat tidak sesuai kesepakatan).\n\n"
+                                + "4. Lokasi & Medis: Lokasi tanding bebas sesuai kesepakatan (rekomendasi gym tersedia, sewa mandiri) dan tim medis bersifat opsional.")
+                        .setPositiveButton("Mengerti", null)
+                        .show();
                 return true;
             } else if (item.getItemId() == 3) {
                 showLogoutDialog();
