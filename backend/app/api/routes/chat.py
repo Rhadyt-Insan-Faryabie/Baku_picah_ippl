@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.models.bout import CANCELLED, REJECTED, Bout
+from app.models.bout import CANCELLED, COMPLETED, REJECTED, Bout
 from app.models.fighter import Fighter
 from app.models.message import Message
 from app.schemas.fighter import FighterPublic
@@ -25,7 +25,7 @@ def _get_chat_deposit_permission(db: Session, user_id: int, partner_id: int) -> 
                 (Bout.challenger_id == user_id) & (Bout.opponent_id == partner_id),
                 (Bout.challenger_id == partner_id) & (Bout.opponent_id == user_id),
             ),
-            Bout.status.notin_([CANCELLED, REJECTED]),
+            Bout.status.notin_([CANCELLED, REJECTED, COMPLETED]),
         )
         .order_by(Bout.id.desc())
     ).all()

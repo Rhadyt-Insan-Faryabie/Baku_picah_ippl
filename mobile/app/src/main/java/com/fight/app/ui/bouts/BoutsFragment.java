@@ -297,8 +297,11 @@ public class BoutsFragment extends Fragment {
         }
 
         String st = b.status != null ? b.status.toUpperCase(Locale.ROOT) : "PENDING";
+        boolean waitingOpponentConfirm = "PENDING".equalsIgnoreCase(st) && !b.opponentAccepted && b.challengerId == myUserId;
+
         if (tvBoutStatusBadge != null) {
             if ("ACCEPTED".equals(st)) tvBoutStatusBadge.setText("SIAP DEPOSIT");
+            else if (waitingOpponentConfirm) tvBoutStatusBadge.setText("MENUNGGU LAWAN");
             else if ("AWAITING_ADMIN".equals(st)) tvBoutStatusBadge.setText("MENUNGGU ADMIN");
             else if ("APPROVED".equals(st)) tvBoutStatusBadge.setText("TERVERIFIKASI");
             else tvBoutStatusBadge.setText(st);
@@ -309,7 +312,11 @@ public class BoutsFragment extends Fragment {
                 ? b.challengerDepositPaid : b.opponentDepositPaid;
 
         if (tvBoutSubtitle != null) {
-            tvBoutSubtitle.setText(userPaid ? "Deposit kamu sudah lunas" : "Menunggu pembayaran deposit");
+            if (waitingOpponentConfirm) {
+                tvBoutSubtitle.setText("Menunggu konfirmasi lawan sebelum bayar deposit");
+            } else {
+                tvBoutSubtitle.setText(userPaid ? "Deposit kamu sudah lunas" : "Menunggu pembayaran deposit");
+            }
         }
 
         if (tvBoutScheduleDate != null) {
@@ -367,9 +374,18 @@ public class BoutsFragment extends Fragment {
         if (btnPayDeposit != null) {
             if (needsOpponentAccept(b)) {
                 btnPayDeposit.setVisibility(View.VISIBLE);
+                btnPayDeposit.setEnabled(true);
+                btnPayDeposit.setAlpha(1.0f);
                 btnPayDeposit.setText("Terima Tantangan Laga");
+            } else if (waitingOpponentConfirm) {
+                btnPayDeposit.setVisibility(View.VISIBLE);
+                btnPayDeposit.setEnabled(false);
+                btnPayDeposit.setAlpha(0.6f);
+                btnPayDeposit.setText("Menunggu Konfirmasi Lawan...");
             } else if (!userPaid) {
                 btnPayDeposit.setVisibility(View.VISIBLE);
+                btnPayDeposit.setEnabled(true);
+                btnPayDeposit.setAlpha(1.0f);
                 btnPayDeposit.setText("Bayar Deposit Escrow (Rp55.000)");
             } else {
                 btnPayDeposit.setVisibility(View.GONE);

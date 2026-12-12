@@ -82,7 +82,8 @@ def create_bout(
         location=payload.location or current_user.city or opponent.city,
         venue_name=payload.venue_name,
         weight_class=weight_class,
-        status=PENDING,
+        status=ACCEPTED if payload.auto_accept else PENDING,
+        opponent_accepted=bool(payload.auto_accept),
         proposed_at=datetime.utcnow(),
         scheduled_at=payload.scheduled_at,
         notes=payload.notes,
@@ -176,6 +177,11 @@ def pay_deposit(
         raise HTTPException(404, "Bout tidak ditemukan")
     if current_user.id not in (bout.challenger_id, bout.opponent_id):
         raise HTTPException(403, "Bukan peserta dalam bout ini")
+    if bout.status == PENDING and not bout.opponent_accepted:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Menunggu persetujuan lawan terlebih dahulu sebelum membayar deposit",
+        )
 
     if current_user.id == bout.challenger_id:
         bout.challenger_deposit_paid = True

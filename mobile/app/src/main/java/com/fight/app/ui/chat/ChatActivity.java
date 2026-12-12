@@ -142,9 +142,11 @@ public class ChatActivity extends AppCompatActivity {
         btnBack.setOnClickListener(v -> finish());
         btnMore.setOnClickListener(this::showMoreMenu);
 
-        btnProposeMatch.setOnClickListener(v ->
-                ProposeBoutBottomSheet.newInstance(opponentId, opponentName)
-                        .show(getSupportFragmentManager(), "propose_bout"));
+        btnProposeMatch.setOnClickListener(v -> {
+            ProposeBoutBottomSheet sheet = ProposeBoutBottomSheet.newInstance(opponentId, opponentName);
+            sheet.setOnProposedListener(this::loadChatPermission);
+            sheet.show(getSupportFragmentManager(), "propose_bout");
+        });
 
         btnAddMedia.setOnClickListener(v ->
                 Toast.makeText(this, "Lampirkan foto sasana atau rekaman latihan", Toast.LENGTH_SHORT).show());
@@ -204,32 +206,61 @@ public class ChatActivity extends AppCompatActivity {
                 }
                 MaterialTextView tvAgreementStatus = findViewById(R.id.tvAgreementStatus);
                 if (activeBout != null) {
-                    boolean myPaid = (activeBout.opponentId == myId)
-                            ? activeBout.opponentDepositPaid : activeBout.challengerDepositPaid;
-                    if (myPaid) {
-                        btnProposeMatch.setVisibility(View.GONE);
-                        if (tvAgreementStatus != null) {
-                            tvAgreementStatus.setText("Laga aktif terdaftar · Depositmu sudah lunas");
+                    boolean isPendingAccept = "pending".equalsIgnoreCase(activeBout.status) && !activeBout.opponentAccepted;
+                    if (isPendingAccept) {
+                        if (activeBout.opponentId == myId) {
+                            final int pendingBoutId = activeBout.id;
+                            btnProposeMatch.setVisibility(View.VISIBLE);
+                            btnProposeMatch.setEnabled(true);
+                            btnProposeMatch.setAlpha(1.0f);
+                            btnProposeMatch.setText("Konfirmasi Rematch (Terima / Tolak)");
+                            if (tvAgreementStatus != null) {
+                                tvAgreementStatus.setText(opponentName + " mengajak tanding / rematch! Terima ajuan untuk lanjut ke deposit.");
+                            }
+                            btnProposeMatch.setOnClickListener(v -> showRematchDecisionDialog(pendingBoutId));
+                        } else {
+                            btnProposeMatch.setVisibility(View.VISIBLE);
+                            btnProposeMatch.setEnabled(false);
+                            btnProposeMatch.setAlpha(0.6f);
+                            btnProposeMatch.setText("Menunggu Konfirmasi " + opponentName + "...");
+                            if (tvAgreementStatus != null) {
+                                tvAgreementStatus.setText("Ajuan terkirim · Menunggu persetujuan " + opponentName + " sebelum bayar deposit");
+                            }
                         }
                     } else {
-                        final int activeBoutId = activeBout.id;
-                        btnProposeMatch.setVisibility(View.VISIBLE);
-                        btnProposeMatch.setText("Bayar Deposit Laga Aktif");
-                        btnProposeMatch.setOnClickListener(v -> {
-                            Intent intent = new Intent(ChatActivity.this, DepositCheckoutActivity.class);
-                            intent.putExtra("bout_id", activeBoutId);
-                            startActivity(intent);
-                        });
+                        boolean myPaid = (activeBout.opponentId == myId)
+                                ? activeBout.opponentDepositPaid : activeBout.challengerDepositPaid;
+                        if (myPaid) {
+                            btnProposeMatch.setVisibility(View.GONE);
+                            if (tvAgreementStatus != null) {
+                                tvAgreementStatus.setText("Laga aktif terdaftar · Depositmu sudah lunas");
+                            }
+                        } else {
+                            final int activeBoutId = activeBout.id;
+                            btnProposeMatch.setVisibility(View.VISIBLE);
+                            btnProposeMatch.setEnabled(true);
+                            btnProposeMatch.setAlpha(1.0f);
+                            btnProposeMatch.setText("Bayar Deposit Laga Aktif");
+                            btnProposeMatch.setOnClickListener(v -> {
+                                Intent intent = new Intent(ChatActivity.this, DepositCheckoutActivity.class);
+                                intent.putExtra("bout_id", activeBoutId);
+                                startActivity(intent);
+                            });
+                        }
                     }
                 } else {
                     btnProposeMatch.setVisibility(View.VISIBLE);
-                    btnProposeMatch.setOnClickListener(v ->
-                            ProposeBoutBottomSheet.newInstance(opponentId, opponentName)
-                                    .show(getSupportFragmentManager(), "propose_bout"));
+                    btnProposeMatch.setEnabled(true);
+                    btnProposeMatch.setAlpha(1.0f);
+                    btnProposeMatch.setOnClickListener(v -> {
+                        ProposeBoutBottomSheet sheet = ProposeBoutBottomSheet.newInstance(opponentId, opponentName);
+                        sheet.setOnProposedListener(ChatActivity.this::loadChatPermission);
+                        sheet.show(getSupportFragmentManager(), "propose_bout");
+                    });
                     if (hasCompleted) {
                         btnProposeMatch.setText("Ajukan Rematch (Tanding Ulang)");
                         if (tvAgreementStatus != null) {
-                            tvAgreementStatus.setText("Laga sebelumnya selesai · Siap Rematch");
+                            tvAgreementStatus.setText("Laga sebelumnya selesai · Ajukan rematch untuk membuka chat & deposit");
                         }
                     } else {
                         btnProposeMatch.setText("Propose Match / Jadwalkan bout");
@@ -270,6 +301,50 @@ public class ChatActivity extends AppCompatActivity {
                 // Gunakan placeholder pesan bawaan layout
             }
         });
+    }
+
+    private void showRematchDecisionDialog(int boutId) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Konfirmasi Tantangan / Rematch")
+                .setMessage(opponentName + " mengajak kamu bertanding / rematch. Apakah kamu bersedia?")
+                .setPositiveButton("Terima Rematch", (dialog, which) -> {
+                    btnProposeMatch.setEnabled(false);
+                    BoutApi.acceptBout(token, boutId, "Siap bertanding", new ApiCallback<BoutItem>() {
+                        @Override
+                        public void onSuccess(BoutItem data) {
+                            if (isFinishing()) return;
+                            Toast.makeText(ChatActivity.this, "Rematch diterima! Silakan bayar deposit.", Toast.LENGTH_SHORT).show();
+                            loadChatPermission();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing()) return;
+                            btnProposeMatch.setEnabled(true);
+                            Toast.makeText(ChatActivity.this, message != null ? message : "Gagal menerima rematch", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Tolak", (dialog, which) -> {
+                    btnProposeMatch.setEnabled(false);
+                    BoutApi.cancelBout(token, boutId, "Lawan menolak ajuan rematch", new ApiCallback<BoutItem>() {
+                        @Override
+                        public void onSuccess(BoutItem data) {
+                            if (isFinishing()) return;
+                            Toast.makeText(ChatActivity.this, "Ajuan rematch ditolak.", Toast.LENGTH_SHORT).show();
+                            loadChatPermission();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing()) return;
+                            btnProposeMatch.setEnabled(true);
+                            Toast.makeText(ChatActivity.this, message != null ? message : "Gagal menolak rematch", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNeutralButton("Nanti", null)
+                .show();
     }
 
     private void sendMessage() {

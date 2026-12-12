@@ -22,6 +22,7 @@ class BoutCreate(BaseModel):
     venue_name: str | None = None
     scheduled_at: datetime | None = None
     notes: str | None = None
+    auto_accept: bool = False
 
 
 class BoutAccept(BaseModel):

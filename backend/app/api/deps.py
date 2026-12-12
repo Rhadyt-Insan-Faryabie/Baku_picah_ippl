@@ -32,4 +32,17 @@ def get_current_user(
     if fighter is None:
         raise unauthorized
 
+    if fighter.role != "admin":
+        v_status = getattr(fighter, "verification_status", "Active")
+        if v_status == "Banned":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Akun dibanned oleh admin: {fighter.rejection_reason or 'Melanggar aturan'}",
+            )
+        if v_status == "Suspended":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Akun sedang disuspend sementara oleh admin: {fighter.rejection_reason or 'Melanggar aturan'}",
+            )
+
     return fighter

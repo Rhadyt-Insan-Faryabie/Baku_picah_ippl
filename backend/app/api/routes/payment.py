@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.bout import APPROVED, Bout
+from app.models.bout import APPROVED, PENDING, Bout
 from app.models.fighter import Fighter
 
 router = APIRouter(tags=["Automated Payment Gateway"])
@@ -46,6 +46,8 @@ def create_qris_charge(
     bout = db.get(Bout, payload.bout_id)
     if not bout:
         raise HTTPException(status_code=404, detail="Bout tidak ditemukan")
+    if bout.status == PENDING and not bout.opponent_accepted:
+        raise HTTPException(status_code=400, detail="Menunggu persetujuan lawan sebelum membayar deposit")
 
     role_label = "CHALLENGER" if current_user.id == bout.challenger_id else "OPPONENT"
     order_id = f"BOUT-{bout.id}-{role_label}"
@@ -76,6 +78,8 @@ def create_va_charge(
     bout = db.get(Bout, payload.bout_id)
     if not bout:
         raise HTTPException(status_code=404, detail="Bout tidak ditemukan")
+    if bout.status == PENDING and not bout.opponent_accepted:
+        raise HTTPException(status_code=400, detail="Menunggu persetujuan lawan sebelum membayar deposit")
 
     bank = (payload.bank or "BCA").strip().upper()
     bank_prefixes = {

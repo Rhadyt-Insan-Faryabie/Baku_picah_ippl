@@ -39,8 +39,17 @@ public class ProposeBoutBottomSheet extends BottomSheetDialogFragment {
         public String address;
     }
 
+    public interface OnProposedListener {
+        void onBoutProposed();
+    }
+
     private int opponentId = 2;
     private String opponentName = "Lawan";
+    private OnProposedListener proposedListener;
+
+    public void setOnProposedListener(OnProposedListener listener) {
+        this.proposedListener = listener;
+    }
 
     public static ProposeBoutBottomSheet newInstance(int opponentId, String opponentName) {
         ProposeBoutBottomSheet sheet = new ProposeBoutBottomSheet();
@@ -124,14 +133,23 @@ public class ProposeBoutBottomSheet extends BottomSheetDialogFragment {
 
             int targetOpponentId = opponentId > 0 ? opponentId : 2;
 
-            BoutApi.createBout(token, targetOpponentId, location, location, notes, new ApiCallback<BoutItem>() {
+            BoutApi.createBout(token, targetOpponentId, location, location, notes, false, new ApiCallback<BoutItem>() {
                 @Override
                 public void onSuccess(BoutItem bout) {
                     if (isAdded()) {
-                        Toast.makeText(requireContext(), "Laga diajukan! Silakan bayar deposit escrow.", Toast.LENGTH_SHORT).show();
-                        Intent intent = new Intent(requireContext(), DepositCheckoutActivity.class);
-                        intent.putExtra("bout_id", bout != null ? bout.id : 1);
-                        startActivity(intent);
+                        if (bout != null && ("accepted".equalsIgnoreCase(bout.status) || bout.opponentAccepted)) {
+                            Toast.makeText(requireContext(), "Laga siap! Silakan bayar deposit escrow.", Toast.LENGTH_SHORT).show();
+                            Intent intent = new Intent(requireContext(), DepositCheckoutActivity.class);
+                            intent.putExtra("bout_id", bout.id);
+                            startActivity(intent);
+                        } else {
+                            Toast.makeText(requireContext(),
+                                    "Ajuan rematch/laga terkirim ke " + opponentName + ". Menunggu konfirmasi lawan sebelum bayar deposit.",
+                                    Toast.LENGTH_LONG).show();
+                            if (proposedListener != null) {
+                                proposedListener.onBoutProposed();
+                            }
+                        }
                         dismiss();
                     }
                 }
@@ -139,11 +157,9 @@ public class ProposeBoutBottomSheet extends BottomSheetDialogFragment {
                 @Override
                 public void onError(String message) {
                     if (isAdded()) {
-                        Toast.makeText(requireContext(), "Ajuan laga diproses: " + message, Toast.LENGTH_SHORT).show();
-                        Intent intent = new Intent(requireContext(), DepositCheckoutActivity.class);
-                        intent.putExtra("bout_id", 1);
-                        startActivity(intent);
-                        dismiss();
+                        btnPropose.setEnabled(true);
+                        btnPropose.setText("Kirim Ajuan Laga");
+                        Toast.makeText(requireContext(), message != null ? message : "Gagal mengajukan laga.", Toast.LENGTH_LONG).show();
                     }
                 }
             });

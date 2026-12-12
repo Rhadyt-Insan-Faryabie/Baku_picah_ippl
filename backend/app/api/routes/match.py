@@ -30,6 +30,7 @@ def _recommendations_for(
     stmt = select(Fighter).where(
         Fighter.id != current_user.id,
         Fighter.role == "fighter",
+        Fighter.verification_status.notin_(["Banned", "Suspended"]),
         ~Fighter.id.in_(already_swiped),
     )
     if city:
@@ -42,6 +43,7 @@ def _recommendations_for(
         loop_stmt = select(Fighter).where(
             Fighter.id != current_user.id,
             Fighter.role == "fighter",
+            Fighter.verification_status.notin_(["Banned", "Suspended"]),
         )
         if city:
             loop_stmt = loop_stmt.where(Fighter.city.ilike(f"%{city}%"))
@@ -80,6 +82,11 @@ def _record_swipe(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Petarung tidak ditemukan",
+        )
+    if getattr(target, "verification_status", "Active") in ("Banned", "Suspended"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Petarung ini sedang dibanned atau disuspend",
         )
 
     swipe = db.scalar(

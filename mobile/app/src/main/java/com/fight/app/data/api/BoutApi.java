@@ -28,11 +28,23 @@ public final class BoutApi {
             String venueName,
             String notes,
             ApiCallback<BoutItem> callback) {
+        createBout(token, opponentId, location, venueName, notes, false, callback);
+    }
+
+    public static void createBout(
+            String token,
+            int opponentId,
+            String location,
+            String venueName,
+            String notes,
+            boolean autoAccept,
+            ApiCallback<BoutItem> callback) {
         Map<String, Object> body = new HashMap<>();
         body.put("opponent_id", opponentId);
         if (location != null) body.put("location", location);
         if (venueName != null) body.put("venue_name", venueName);
         if (notes != null) body.put("notes", notes);
+        body.put("auto_accept", autoAccept);
 
         ApiClient.post("/bout/", body, token, BoutItem.class, callback);
     }

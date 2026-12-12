@@ -360,7 +360,7 @@ public class DiscoverFragment extends Fragment {
                 public void onSuccess(SwipeResult data) {
                     if (!isAdded()) return;
                     if (data != null && data.matched) {
-                        BoutApi.createBout(token, current.fighter.id, null, null, "Laga resmi Mutual Match Baku Picah", new ApiCallback<BoutItem>() {
+                        BoutApi.createBout(token, current.fighter.id, null, null, "Laga resmi Mutual Match Baku Picah", true, new ApiCallback<BoutItem>() {
                             @Override
                             public void onSuccess(BoutItem bout) {
                                 if (isAdded()) showMutualMatchDialog(current.fighter);

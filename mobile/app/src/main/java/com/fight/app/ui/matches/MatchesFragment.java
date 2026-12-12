@@ -166,7 +166,7 @@ public class MatchesFragment extends Fragment {
                 @Override
                 public void onSuccess(com.fight.app.data.model.SwipeResult result) {
                     if (!isAdded()) return;
-                    BoutApi.createBout(token, top.fighter.id, null, null, "Laga resmi Mutual Match Baku Picah", new ApiCallback<BoutItem>() {
+                    BoutApi.createBout(token, top.fighter.id, null, null, "Laga resmi Mutual Match Baku Picah", true, new ApiCallback<BoutItem>() {
                         @Override
                         public void onSuccess(BoutItem bout) {
                             if (!isAdded()) return;
