@@ -44,12 +44,57 @@ public class Fighter {
     @SerializedName("verification_status")
     public String verificationStatus;
 
+    @SerializedName("rejection_reason")
+    public String rejectionReason;
+
+    @SerializedName("suspended_until")
+    public String suspendedUntil;
+
     public int wins;
     public int losses;
     public int draws;
 
     public boolean isSuspended() {
         return "Suspended".equalsIgnoreCase(verificationStatus);
+    }
+
+    public String remainingSuspendText() {
+        return formatRemainingSuspend(suspendedUntil);
+    }
+
+    public static String formatRemainingSuspend(String isoUtc) {
+        if (isoUtc == null || isoUtc.trim().isEmpty()) {
+            return "7 hari";
+        }
+        try {
+            String clean = isoUtc.trim();
+            int dotIdx = clean.indexOf('.');
+            if (dotIdx > 0) clean = clean.substring(0, dotIdx);
+            if (clean.endsWith("Z")) clean = clean.substring(0, clean.length() - 1);
+            int plusIdx = clean.indexOf('+');
+            if (plusIdx > 0) clean = clean.substring(0, plusIdx);
+
+            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US);
+            sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            java.util.Date target = sdf.parse(clean);
+            if (target == null) return "7 hari";
+
+            long diffMs = target.getTime() - System.currentTimeMillis();
+            if (diffMs <= 0) return "segera berakhir";
+
+            long days = diffMs / 86_400_000L;
+            long hours = (diffMs % 86_400_000L) / 3_600_000L;
+            long mins = (diffMs % 3_600_000L) / 60_000L;
+            if (days > 0) {
+                return days + " hari " + hours + " jam";
+            } else if (hours > 0) {
+                return hours + " jam " + mins + " menit";
+            } else {
+                return Math.max(1, mins) + " menit";
+            }
+        } catch (Exception e) {
+            return "7 hari";
+        }
     }
 
     public String displayName() {

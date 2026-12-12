@@ -206,12 +206,14 @@ public class ChatActivity extends AppCompatActivity {
                 }
                 MaterialTextView tvAgreementStatus = findViewById(R.id.tvAgreementStatus);
                 if (SessionManager.isSuspended(ChatActivity.this)) {
+                    String rem = com.fight.app.data.model.Fighter.formatRemainingSuspend(
+                            SessionManager.getSuspendedUntil(ChatActivity.this));
                     btnProposeMatch.setVisibility(View.VISIBLE);
                     btnProposeMatch.setEnabled(false);
                     btnProposeMatch.setAlpha(0.6f);
-                    btnProposeMatch.setText("Akun Disuspend");
+                    btnProposeMatch.setText("Akun Disuspend · Sisa " + rem);
                     if (tvAgreementStatus != null) {
-                        tvAgreementStatus.setText("Akunmu sedang disuspend — tidak dapat mengajukan rematch atau membayar deposit.");
+                        tvAgreementStatus.setText("Akunmu sedang disuspend (sisa " + rem + ") — tidak dapat mengajukan rematch atau membayar deposit.");
                     }
                     return;
                 }

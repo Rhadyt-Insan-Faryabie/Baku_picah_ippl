@@ -373,10 +373,11 @@ public class BoutsFragment extends Fragment {
 
         if (btnPayDeposit != null) {
             if (SessionManager.isSuspended(requireContext())) {
+                String rem = Fighter.formatRemainingSuspend(SessionManager.getSuspendedUntil(requireContext()));
                 btnPayDeposit.setVisibility(View.VISIBLE);
                 btnPayDeposit.setEnabled(false);
                 btnPayDeposit.setAlpha(0.6f);
-                btnPayDeposit.setText("Akun Disuspend");
+                btnPayDeposit.setText("Akun Disuspend · Sisa " + rem);
             } else if (needsOpponentAccept(b)) {
                 btnPayDeposit.setVisibility(View.VISIBLE);
                 btnPayDeposit.setEnabled(true);

@@ -16,6 +16,7 @@ public final class SessionManager {
     private static final String KEY_PAYOUT_METHOD = "payout_method";
     private static final String KEY_PAYOUT_ACCOUNT = "payout_account";
     private static final String KEY_SUSPENDED = "is_suspended";
+    private static final String KEY_SUSPENDED_UNTIL = "suspended_until";
 
     private SessionManager() {
     }
@@ -80,6 +81,14 @@ public final class SessionManager {
 
     public static boolean isSuspended(Context context) {
         return prefs(context).getBoolean(KEY_SUSPENDED, false);
+    }
+
+    public static void setSuspendedUntil(Context context, String suspendedUntil) {
+        prefs(context).edit().putString(KEY_SUSPENDED_UNTIL, suspendedUntil).apply();
+    }
+
+    public static String getSuspendedUntil(Context context) {
+        return prefs(context).getString(KEY_SUSPENDED_UNTIL, null);
     }
 
     public static void clear(Context context) {

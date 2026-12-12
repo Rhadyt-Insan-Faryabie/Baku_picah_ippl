@@ -52,6 +52,8 @@ public class ProfileFragment extends Fragment {
     private MaterialTextView tvCity;
     private MaterialTextView tvBio;
 
+    private MaterialTextView tvVerifiedBadge;
+    private MaterialTextView tvFairPlayStatus;
     private MaterialButton btnEditProfile;
     private MaterialButton btnLogout;
 
@@ -93,6 +95,8 @@ public class ProfileFragment extends Fragment {
         tvWeightHeight = view.findViewById(R.id.tvWeightHeight);
         tvCity = view.findViewById(R.id.tvCity);
         tvBio = view.findViewById(R.id.tvBio);
+        tvVerifiedBadge = view.findViewById(R.id.tvVerifiedBadge);
+        tvFairPlayStatus = view.findViewById(R.id.tvFairPlayStatus);
 
         btnEditProfile = view.findViewById(R.id.btnEditProfile);
         btnLogout = view.findViewById(R.id.btnLogout);
@@ -199,6 +203,32 @@ public class ProfileFragment extends Fragment {
 
         // City
         tvCity.setText(f.city != null && !f.city.isEmpty() ? f.city : "Belum diatur");
+
+        if (getContext() != null) {
+            SessionManager.setSuspended(requireContext(), f.isSuspended());
+            SessionManager.setSuspendedUntil(requireContext(), f.suspendedUntil);
+        }
+
+        if (f.isSuspended()) {
+            String rem = f.remainingSuspendText();
+            if (tvVerifiedBadge != null) {
+                tvVerifiedBadge.setText("Disuspend · Sisa " + rem);
+                tvVerifiedBadge.setTextColor(android.graphics.Color.parseColor("#F59E0B"));
+            }
+            if (tvFairPlayStatus != null) {
+                tvFairPlayStatus.setText("Status: Disuspend · Sisa " + rem);
+                tvFairPlayStatus.setTextColor(android.graphics.Color.parseColor("#F59E0B"));
+            }
+        } else {
+            if (tvVerifiedBadge != null) {
+                tvVerifiedBadge.setText("✓ Fighter terverifikasi");
+                tvVerifiedBadge.setTextColor(android.graphics.Color.parseColor("#B8D8BC"));
+            }
+            if (tvFairPlayStatus != null) {
+                tvFairPlayStatus.setText("Fair play: Rekor terverifikasi · 0 pelanggaran");
+                tvFairPlayStatus.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.bp_login_muted));
+            }
+        }
     }
 
     private void applyProfilePhoto(@Nullable String dataUrl) {

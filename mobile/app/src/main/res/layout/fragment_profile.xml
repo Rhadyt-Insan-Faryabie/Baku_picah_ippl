@@ -125,6 +125,7 @@
                     android:paddingBottom="5dp">
 
                     <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tvVerifiedBadge"
                         style="@style/TextAppearance.BP.Login.Label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -496,6 +497,7 @@
                     app:srcCompat="@drawable/bp_welcome_shield" />
 
                 <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/tvFairPlayStatus"
                     style="@style/TextAppearance.BP.Login.Small"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

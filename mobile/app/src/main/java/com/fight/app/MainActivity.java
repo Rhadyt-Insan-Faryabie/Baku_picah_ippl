@@ -60,10 +60,11 @@ public class MainActivity extends AppCompatActivity {
                 if (isFinishing()) return;
                 boolean suspended = fighter != null && fighter.isSuspended();
                 SessionManager.setSuspended(MainActivity.this, suspended);
+                SessionManager.setSuspendedUntil(MainActivity.this, fighter != null ? fighter.suspendedUntil : null);
                 if (suspended) {
                     android.widget.Toast.makeText(
                             MainActivity.this,
-                            "Akun sedang disuspend. Kamu hanya bisa melihat-lihat.",
+                            "Akun sedang disuspend (sisa " + fighter.remainingSuspendText() + "). Kamu hanya bisa melihat-lihat.",
                             android.widget.Toast.LENGTH_LONG
                     ).show();
                 }
