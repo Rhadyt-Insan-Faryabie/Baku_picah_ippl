@@ -38,9 +38,13 @@ function mapBoutToArbitration(b, reportsList = []) {
     if (b.winner_id === b.challenger_id) {
       labelA = 'PEMENANG TERCATAT:';
       textA = `Menang (${methodInfo})`;
+      labelB = 'BANTAHAN / SENGKETA:';
+      textB = 'Belum ada bantahan';
     } else if (b.winner_id === b.opponent_id) {
       labelB = 'PEMENANG TERCATAT:';
       textB = `Menang (${methodInfo})`;
+      labelA = 'BANTAHAN / SENGKETA:';
+      textA = 'Belum ada bantahan';
     } else {
       labelA = 'HASIL TERCATAT:';
       textA = `Draw / No Contest (${methodInfo})`;
