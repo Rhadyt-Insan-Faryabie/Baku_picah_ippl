@@ -304,9 +304,9 @@ public class MatchesFragment extends Fragment {
         tvIncomingSpecs.setText(specs.toString());
         btnViewChallenge.setText("Terima & Match");
 
-        if (!TextUtils.isEmpty(f.ktpImageUrl) && ivIncomingAvatar != null) {
+        if (!TextUtils.isEmpty(f.profilePhotoUrl) && ivIncomingAvatar != null) {
             try {
-                String b64 = f.ktpImageUrl;
+                String b64 = f.profilePhotoUrl;
                 int idx = b64.indexOf(',');
                 if (idx >= 0) b64 = b64.substring(idx + 1);
                 byte[] bytes = Base64.decode(b64, Base64.DEFAULT);

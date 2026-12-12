@@ -31,6 +31,9 @@ public class UpdateProfileRequest {
     @SerializedName("payout_account")
     public final String payoutAccount;
 
+    @SerializedName("profile_photo_url")
+    public final String profilePhotoUrl;
+
     @SerializedName("ktp_image_url")
     public final String ktpImageUrl;
 
@@ -80,6 +83,17 @@ public class UpdateProfileRequest {
                                 String payoutMethod, String payoutAccount,
                                 String ktpImageUrl, String phone,
                                 String nickname, String gym, String bio) {
+        this(fullName, city, weightKg, heightCm, martialArts, wins, losses, draws,
+                payoutMethod, payoutAccount, ktpImageUrl, phone, nickname, gym, bio, null);
+    }
+
+    public UpdateProfileRequest(String fullName, String city, Double weightKg,
+                                Double heightCm, List<String> martialArts,
+                                Integer wins, Integer losses, Integer draws,
+                                String payoutMethod, String payoutAccount,
+                                String ktpImageUrl, String phone,
+                                String nickname, String gym, String bio,
+                                String profilePhotoUrl) {
         this.fullName = fullName;
         this.nickname = nickname;
         this.phone = phone;
@@ -94,6 +108,7 @@ public class UpdateProfileRequest {
         this.draws = draws;
         this.payoutMethod = payoutMethod;
         this.payoutAccount = payoutAccount;
+        this.profilePhotoUrl = profilePhotoUrl;
         this.ktpImageUrl = ktpImageUrl;
     }
 }

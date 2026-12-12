@@ -17,6 +17,8 @@ try:
             "ALTER TABLE fighters ADD COLUMN ktp_image_url LONGTEXT NULL",
             "ALTER TABLE fighters MODIFY COLUMN ktp_image_url LONGTEXT NULL",
             "ALTER TABLE fighters ADD COLUMN ktp_image_url TEXT NULL",
+            "ALTER TABLE fighters ADD COLUMN profile_photo_url LONGTEXT NULL",
+            "ALTER TABLE fighters ADD COLUMN profile_photo_url TEXT NULL",
             "ALTER TABLE fighters ADD COLUMN verification_status VARCHAR(30) NOT NULL DEFAULT 'Awaiting Verification'",
             "ALTER TABLE fighters ADD COLUMN rejection_reason TEXT NULL",
             "ALTER TABLE fighters ADD COLUMN suspended_until DATETIME NULL",

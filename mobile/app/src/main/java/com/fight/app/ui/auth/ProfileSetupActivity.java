@@ -104,6 +104,13 @@ public class ProfileSetupActivity extends AppCompatActivity {
     private final Calendar birthCalendar = Calendar.getInstance();
     private final List<String> cityOptions = new ArrayList<>();
     private ActivityResultLauncher<String> imagePickerLauncher;
+    private ActivityResultLauncher<String> ktpPickerLauncher;
+    private FrameLayout flKtpPlaceholder;
+    private AppCompatImageView ivKtpPreview;
+    private AppCompatImageView ivKtpDefault;
+    private MaterialButton btnUploadKtp;
+    private MaterialTextView tvKtpStatus;
+    private String selectedProfilePhotoDataUrl;
     private String selectedKtpDataUrl;
 
     @Override
@@ -135,6 +142,11 @@ public class ProfileSetupActivity extends AppCompatActivity {
         ivPhotoPreview = findViewById(R.id.ivPhotoPreview);
         ivDefaultCamera = findViewById(R.id.ivDefaultCamera);
         btnUploadPhoto = findViewById(R.id.btnUploadPhoto);
+        flKtpPlaceholder = findViewById(R.id.flKtpPlaceholder);
+        ivKtpPreview = findViewById(R.id.ivKtpPreview);
+        ivKtpDefault = findViewById(R.id.ivKtpDefault);
+        btnUploadKtp = findViewById(R.id.btnUploadKtp);
+        tvKtpStatus = findViewById(R.id.tvKtpStatus);
         etFullName = findViewById(R.id.etFullName);
         etNickname = findViewById(R.id.etNickname);
         etPhone = findViewById(R.id.etPhone);
@@ -184,6 +196,21 @@ public class ProfileSetupActivity extends AppCompatActivity {
                         ivPhotoPreview.setImageURI(uri);
                         ivPhotoPreview.setVisibility(View.VISIBLE);
                         ivDefaultCamera.setVisibility(View.GONE);
+                        selectedProfilePhotoDataUrl = encodeUriAsDataUrl(uri);
+                    }
+                }
+        );
+
+        ktpPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.GetContent(),
+                (Uri uri) -> {
+                    if (uri != null) {
+                        if (ivKtpPreview != null) {
+                            ivKtpPreview.setImageURI(uri);
+                            ivKtpPreview.setVisibility(View.VISIBLE);
+                        }
+                        if (ivKtpDefault != null) ivKtpDefault.setVisibility(View.GONE);
+                        if (tvKtpStatus != null) tvKtpStatus.setText("Foto KTP siap diunggah (tersimpan privat untuk admin).");
                         selectedKtpDataUrl = encodeUriAsDataUrl(uri);
                     }
                 }
@@ -192,6 +219,10 @@ public class ProfileSetupActivity extends AppCompatActivity {
         View.OnClickListener pickPhoto = v -> imagePickerLauncher.launch("image/*");
         btnUploadPhoto.setOnClickListener(pickPhoto);
         flPhotoPlaceholder.setOnClickListener(pickPhoto);
+
+        View.OnClickListener pickKtp = v -> ktpPickerLauncher.launch("image/*");
+        if (btnUploadKtp != null) btnUploadKtp.setOnClickListener(pickKtp);
+        if (flKtpPlaceholder != null) flKtpPlaceholder.setOnClickListener(pickKtp);
     }
 
     private String encodeUriAsDataUrl(Uri uri) {
@@ -338,6 +369,22 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 if (!TextUtils.isEmpty(f.payoutAccount) && etPayoutAccount != null) {
                     etPayoutAccount.setText(f.payoutAccount);
                 }
+                if (!TextUtils.isEmpty(f.profilePhotoUrl)) {
+                    selectedProfilePhotoDataUrl = f.profilePhotoUrl;
+                    try {
+                        String b64 = f.profilePhotoUrl;
+                        int idx = b64.indexOf(',');
+                        if (idx >= 0) b64 = b64.substring(idx + 1);
+                        byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                        Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                        if (bmp != null) {
+                            ivPhotoPreview.setImageBitmap(bmp);
+                            ivPhotoPreview.setVisibility(View.VISIBLE);
+                            ivDefaultCamera.setVisibility(View.GONE);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
                 if (!TextUtils.isEmpty(f.ktpImageUrl)) {
                     selectedKtpDataUrl = f.ktpImageUrl;
                     try {
@@ -347,9 +394,12 @@ public class ProfileSetupActivity extends AppCompatActivity {
                         byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
                         Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                         if (bmp != null) {
-                            ivPhotoPreview.setImageBitmap(bmp);
-                            ivPhotoPreview.setVisibility(View.VISIBLE);
-                            ivDefaultCamera.setVisibility(View.GONE);
+                            if (ivKtpPreview != null) {
+                                ivKtpPreview.setImageBitmap(bmp);
+                                ivKtpPreview.setVisibility(View.VISIBLE);
+                            }
+                            if (ivKtpDefault != null) ivKtpDefault.setVisibility(View.GONE);
+                            if (tvKtpStatus != null) tvKtpStatus.setText("Foto KTP sudah terunggah (privat untuk admin).");
                         }
                     } catch (Exception ignored) {
                     }
@@ -604,7 +654,8 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 TextUtils.isEmpty(phone) ? null : phone,
                 TextUtils.isEmpty(nickname) ? null : nickname,
                 TextUtils.isEmpty(gym) ? null : gym,
-                TextUtils.isEmpty(bio) ? null : bio
+                TextUtils.isEmpty(bio) ? null : bio,
+                selectedProfilePhotoDataUrl
         );
 
         setLoading(true);

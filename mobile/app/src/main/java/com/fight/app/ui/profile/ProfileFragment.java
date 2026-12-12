@@ -151,7 +151,7 @@ public class ProfileFragment extends Fragment {
 
     private void populateData(@NonNull Fighter f) {
         // Profile photo (from uploaded KTP / photo data URL)
-        applyProfilePhoto(f.ktpImageUrl);
+        applyProfilePhoto(f.profilePhotoUrl);
 
         // Name & Nickname
         String name = f.displayName();

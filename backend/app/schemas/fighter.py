@@ -18,6 +18,7 @@ class FighterBase(BaseModel):
     martial_arts: list[str] | None = None
     payout_method: str | None = None
     payout_account: str | None = None
+    profile_photo_url: str | None = None
     ktp_image_url: str | None = None
 
 
@@ -50,6 +51,7 @@ class FighterUpdate(BaseModel):
     martial_arts: list[str] | None = None
     payout_method: str | None = None
     payout_account: str | None = None
+    profile_photo_url: str | None = None
     ktp_image_url: str | None = None
 
 
@@ -89,6 +91,7 @@ class FighterPublic(BaseModel):
     wins: int
     losses: int
     draws: int
+    profile_photo_url: str | None = None
     ktp_image_url: str | None = None
     verification_status: str = "Awaiting Verification"
     rejection_reason: str | None = None

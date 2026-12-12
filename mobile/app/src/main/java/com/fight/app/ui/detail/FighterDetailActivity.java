@@ -153,7 +153,7 @@ public class FighterDetailActivity extends AppCompatActivity {
         if (tvGym != null) tvGym.setText(!TextUtils.isEmpty(gym) ? gym : "Lokasi Bebas / Mandiri");
         if (tvBio != null) tvBio.setText(!TextUtils.isEmpty(bio) ? bio : "Petarung terdaftar Baku Picah. Siap bertanding secara sportif.");
 
-        String photoDataUrl = intent.getStringExtra("ktp_image_url");
+        String photoDataUrl = intent.getStringExtra("profile_photo_url");
         if (!TextUtils.isEmpty(photoDataUrl) && ivPortrait != null) {
             try {
                 String b64 = photoDataUrl;

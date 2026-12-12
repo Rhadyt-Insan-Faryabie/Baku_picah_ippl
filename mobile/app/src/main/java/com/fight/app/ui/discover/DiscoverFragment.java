@@ -256,7 +256,7 @@ public class DiscoverFragment extends Fragment {
         layoutEmpty.setVisibility(View.GONE);
 
         // Portrait photo from fighter profile (fallback to default training image)
-        applyOpponentPhoto(fighter.ktpImageUrl);
+        applyOpponentPhoto(fighter.profilePhotoUrl);
 
         // Header location update
         if (fighter.city != null && !fighter.city.isEmpty()) {
@@ -465,8 +465,8 @@ public class DiscoverFragment extends Fragment {
             if (current.fighter.martialArts != null) {
                 intent.putStringArrayListExtra("martial_arts", new ArrayList<>(current.fighter.martialArts));
             }
-            if (!TextUtils.isEmpty(current.fighter.ktpImageUrl)) {
-                intent.putExtra("ktp_image_url", current.fighter.ktpImageUrl);
+            if (!TextUtils.isEmpty(current.fighter.profilePhotoUrl)) {
+                intent.putExtra("profile_photo_url", current.fighter.profilePhotoUrl);
             }
         }
         intent.putExtra("match_score", (int) Math.round(current.score * 100));

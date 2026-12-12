@@ -34,7 +34,10 @@ class Fighter(Base):
     payout_method: Mapped[str | None] = mapped_column(String(40), nullable=True)
     payout_account: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
-    # Foto KTP / identitas verifikasi (Base64 data URL atau URL berkas)
+    # Foto Profil publik (tampil di Discover & Profil) vs Foto KTP (khusus verifikasi Admin)
+    profile_photo_url: Mapped[str | None] = mapped_column(
+        Text().with_variant(LONGTEXT, "mysql"), nullable=True
+    )
     ktp_image_url: Mapped[str | None] = mapped_column(
         Text().with_variant(LONGTEXT, "mysql"), nullable=True
     )

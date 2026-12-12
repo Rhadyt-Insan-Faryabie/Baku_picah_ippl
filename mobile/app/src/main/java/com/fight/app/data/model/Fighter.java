@@ -40,6 +40,9 @@ public class Fighter {
     @SerializedName("payout_account")
     public String payoutAccount;
 
+    @SerializedName("profile_photo_url")
+    public String profilePhotoUrl;
+
     @SerializedName("ktp_image_url")
     public String ktpImageUrl;
 
