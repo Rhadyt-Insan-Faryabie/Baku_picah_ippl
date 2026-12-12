@@ -9,13 +9,17 @@ const decisionNote = ref('');
 const showSuccessNotice = ref(false);
 const showEvidenceModal = ref(false);
 
-function mapBoutToArbitration(b) {
+function mapBoutToArbitration(b, reportsList = []) {
   const nameA = b.challenger?.full_name || b.challenger?.username || `Fighter #${b.challenger_id}`;
   const nameB = b.opponent?.full_name || b.opponent?.username || `Fighter #${b.opponent_id}`;
-  const base = b.deposit_amount || 50000;
+  const base = b.deposit_amount === 150000 ? 50000 : (b.deposit_amount || 50000);
   const paidCount = (b.challenger_deposit_paid ? 1 : 0) + (b.opponent_deposit_paid ? 1 : 0);
   const totalEscrow = `Rp${(paidCount * base).toLocaleString('id-ID')}`;
   const isDone = b.status === 'completed';
+
+  const matchedReport = reportsList.find(
+    (r) => String(r.reason || '').includes(`BOUT #${b.id}`),
+  );
 
   let winnerLabel = 'Belum ada pemenang';
   if (isDone) {
@@ -35,12 +39,14 @@ function mapBoutToArbitration(b) {
     venue: b.venue_name || b.location || 'Arena Netral',
     rules: b.rules || 'MMA · 3×2 Menit',
     date: new Date(b.updated_at || b.created_at).toLocaleDateString('id-ID'),
-    status: isDone ? 'Resolved' : 'Pending Review',
+    status: matchedReport ? 'Pending Review' : (isDone ? 'Resolved' : 'Pending Review'),
     escrowAmount: totalEscrow,
     claimed: isDone
       ? `Hasil tercatat: ${winnerLabel} (${b.result_method || 'Decision'}, Ronde ${b.result_round || 3})`
       : 'Menunggu hasil pertandingan atau laporan peserta',
-    counter: b.result_notes || b.notes || 'Tidak ada catatan sengketa tambahan',
+    counter: matchedReport
+      ? matchedReport.reason
+      : (b.result_notes || 'Belum ada laporan sengketa dari lawan'),
     evidenceUrl: '#',
     decision: isDone
       ? `Hasil disahkan: ${winnerLabel}. ${b.escrow_refunded ? 'Escrow sudah auto-refund.' : ''}`
@@ -50,15 +56,20 @@ function mapBoutToArbitration(b) {
 
 async function loadRealArbitrations() {
   try {
-    const res = await api.get('/bout/');
-    if (Array.isArray(res.data)) {
-      const relevant = res.data.filter((b) => ['approved', 'completed'].includes(b.status));
-      disputesList.value = relevant.map(mapBoutToArbitration);
-      selectedDispute.value = disputesList.value[0] || null;
-      showSuccessNotice.value = Boolean(selectedDispute.value && selectedDispute.value.status === 'Resolved');
-    }
+    const [boutRes, reportRes] = await Promise.allSettled([
+      api.get('/bout/'),
+      api.get('/reports/'),
+    ]);
+    const boutsData = boutRes.status === 'fulfilled' && Array.isArray(boutRes.value.data)
+      ? boutRes.value.data : [];
+    const reportsData = reportRes.status === 'fulfilled' && Array.isArray(reportRes.value.data)
+      ? reportRes.value.data : [];
+    const relevant = boutsData.filter((b) => ['approved', 'completed'].includes(b.status));
+    disputesList.value = relevant.map((b) => mapBoutToArbitration(b, reportsData));
+    selectedDispute.value = disputesList.value[0] || null;
+    showSuccessNotice.value = Boolean(selectedDispute.value && selectedDispute.value.status === 'Resolved');
   } catch (err) {
-    console.warn('Menggunakan data mock arbitrase:', err.message);
+    console.warn('Gagal memuat data arbitrase:', err.message);
   }
 }
 
