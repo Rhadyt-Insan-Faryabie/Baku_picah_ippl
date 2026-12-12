@@ -316,6 +316,10 @@ def submit_bout_result(
     if not is_admin and not is_participant:
         raise HTTPException(403, "Tidak berhak mengirimkan hasil pertandingan")
 
+    prev_status = bout.status
+    prev_winner_id = bout.winner_id
+    prev_method = bout.result_method or ""
+
     bout.winner_id = payload.winner_id
     bout.result_method = payload.result_method
     bout.result_round = payload.result_round
@@ -330,10 +334,21 @@ def submit_bout_result(
         elif current_user.id == bout.opponent_id:
             bout.rating_challenger = payload.sportsmanship_rating
 
-    # Perbarui rekor kemenangan/kekalahan petarung jika baru pertama kali di-set
+    # Perbarui rekor kemenangan/kekalahan petarung (jika admin mengoreksi hasil sengketa, batalkan rekor lama dulu)
     challenger = db.get(Fighter, bout.challenger_id)
     opponent = db.get(Fighter, bout.opponent_id)
     if challenger and opponent:
+        if prev_status == COMPLETED:
+            if prev_winner_id == challenger.id:
+                challenger.wins = max(0, challenger.wins - 1)
+                opponent.losses = max(0, opponent.losses - 1)
+            elif prev_winner_id == opponent.id:
+                opponent.wins = max(0, opponent.wins - 1)
+                challenger.losses = max(0, challenger.losses - 1)
+            elif prev_winner_id is None and "no contest" not in prev_method.lower():
+                challenger.draws = max(0, challenger.draws - 1)
+                opponent.draws = max(0, opponent.draws - 1)
+
         if payload.winner_id == challenger.id:
             challenger.wins += 1
             opponent.losses += 1

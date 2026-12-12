@@ -187,7 +187,6 @@ async function resolveNoContest() {
             </div>
             <button
               class="btn btn--side btn--side-a"
-              :disabled="selectedDispute.status === 'Resolved'"
               @click="resolveWithWinner(selectedDispute.fighterA, selectedDispute.fighterAId)"
             >
               Sahkan Pemenang: {{ selectedDispute.fighterA }}
@@ -209,7 +208,6 @@ async function resolveNoContest() {
             </div>
             <button
               class="btn btn--side btn--side-b"
-              :disabled="selectedDispute.status === 'Resolved'"
               @click="resolveWithWinner(selectedDispute.fighterB, selectedDispute.fighterBId)"
             >
               Sahkan Pemenang: {{ selectedDispute.fighterB }}
@@ -235,7 +233,6 @@ async function resolveNoContest() {
         <div class="neutral-actions">
           <button
             class="btn btn--secondary btn--full"
-            :disabled="selectedDispute.status === 'Resolved'"
             @click="resolveNoContest"
           >
             Putuskan No Contest (NC · Deposit Dikembalikan)
