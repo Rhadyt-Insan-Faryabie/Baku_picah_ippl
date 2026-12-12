@@ -85,7 +85,7 @@ onMounted(async () => {
       fighterB: b.opponent?.full_name || b.opponent?.username || `Fighter #${b.opponent_id}`,
       weight: b.weight_class || 'Catchweight',
       location: b.venue_name || b.location || 'Lokasi Bebas',
-      depositTotal: `Rp${((b.deposit_amount || 50000) * 2).toLocaleString('id-ID')}`,
+      depositTotal: `Rp${((b.deposit_amount === 150000 ? 50000 : (b.deposit_amount || 50000)) * 2).toLocaleString('id-ID')}`,
       checkEscrowA: Boolean(b.challenger_deposit_paid),
       checkEscrowB: Boolean(b.opponent_deposit_paid),
       status: normalizeBoutStatus(b.status),
