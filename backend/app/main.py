@@ -23,12 +23,13 @@ try:
             "ALTER TABLE bouts ADD COLUMN no_show_fighter_id INT NULL",
             "ALTER TABLE bouts ADD COLUMN refunded_at DATETIME NULL",
             "ALTER TABLE bouts ADD COLUMN refund_notes TEXT NULL",
-            "UPDATE bouts SET deposit_amount = 50000 WHERE deposit_amount = 150000",
         ):
             try:
                 conn.execute(text(ddl))
             except Exception:
                 pass
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE bouts SET deposit_amount = 50000 WHERE deposit_amount != 50000"))
     # Auto-seed initial admin & sample fighters on a fresh cloud database
     from database.seeders.seed import seed
     seed()
