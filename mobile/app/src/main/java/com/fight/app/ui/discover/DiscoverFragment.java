@@ -322,6 +322,10 @@ public class DiscoverFragment extends Fragment {
 
     private void act(String action) {
         if (queue.isEmpty() || isLoading) return;
+        if ("like".equals(action) && SessionManager.isSuspended(requireContext())) {
+            Toast.makeText(requireContext(), "Akun sedang disuspend, tidak dapat menantang lawan.", Toast.LENGTH_LONG).show();
+            return;
+        }
 
         OpponentCard current = queue.get(0);
         String name = current.fighter.displayName();
@@ -378,7 +382,9 @@ public class DiscoverFragment extends Fragment {
 
                 @Override
                 public void onError(String message) {
-                    // silently handled
+                    if (isAdded() && message != null) {
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                    }
                 }
             });
         } else {
@@ -391,7 +397,9 @@ public class DiscoverFragment extends Fragment {
 
                 @Override
                 public void onError(String message) {
-                    // silently handled
+                    if (isAdded() && message != null) {
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                    }
                 }
             });
         }

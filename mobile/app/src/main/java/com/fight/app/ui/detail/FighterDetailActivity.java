@@ -187,6 +187,10 @@ public class FighterDetailActivity extends AppCompatActivity {
     }
 
     private void sendChallenge() {
+        if (SessionManager.isSuspended(this)) {
+            Toast.makeText(this, "Akun sedang disuspend, tidak dapat menantang lawan.", Toast.LENGTH_LONG).show();
+            return;
+        }
         String token = SessionManager.getToken(this);
         if (TextUtils.isEmpty(token) || fighterId <= 0) {
             Toast.makeText(this, "Tantangan dikirim ke " + fighterName + "!", Toast.LENGTH_SHORT).show();

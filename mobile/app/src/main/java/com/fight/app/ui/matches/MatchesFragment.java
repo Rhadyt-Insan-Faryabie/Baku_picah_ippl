@@ -156,7 +156,12 @@ public class MatchesFragment extends Fragment {
         chipFilterChallenges.setOnClickListener(v -> applyFilter(2));
 
         btnViewChallenge.setOnClickListener(v -> {
-            if (incomingChallenges.isEmpty() || getContext() == null) return;
+            if (getContext() == null) return;
+            if (SessionManager.isSuspended(requireContext())) {
+                Toast.makeText(requireContext(), "Akun sedang disuspend, tidak dapat menerima tantangan.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (incomingChallenges.isEmpty()) return;
             MatchItem top = incomingChallenges.get(0);
             if (top.fighter == null) return;
             String token = SessionManager.getToken(requireContext());
