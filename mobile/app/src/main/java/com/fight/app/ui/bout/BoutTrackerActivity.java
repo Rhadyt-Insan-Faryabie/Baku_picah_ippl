@@ -42,6 +42,8 @@ public class BoutTrackerActivity extends AppCompatActivity {
         String schedule = getIntent().getStringExtra("schedule");
         String venue = getIntent().getStringExtra("venue");
         String status = getIntent().getStringExtra("status");
+        boolean userPaid = getIntent().getBooleanExtra("user_paid", false);
+        boolean isConfirmed = "approved".equalsIgnoreCase(status) || "confirmed".equalsIgnoreCase(status);
 
         TextView tvCode = findViewById(R.id.tvTrackerCode);
         TextView tvOppName = findViewById(R.id.tvTrackerOpponentName);
@@ -55,7 +57,9 @@ public class BoutTrackerActivity extends AppCompatActivity {
         if (tvOppMeta != null && !TextUtils.isEmpty(opponentMeta)) tvOppMeta.setText(opponentMeta);
         if (tvSchedule != null && !TextUtils.isEmpty(schedule)) tvSchedule.setText(schedule);
         if (tvVenue != null && !TextUtils.isEmpty(venue)) tvVenue.setText(venue);
-        if (tvStatus != null && !TextUtils.isEmpty(status)) tvStatus.setText(status.toUpperCase());
+        if (tvStatus != null && !TextUtils.isEmpty(status)) {
+            tvStatus.setText(isConfirmed ? "CONFIRMED · SIAP TANDING" : status.toUpperCase());
+        }
 
         btnBackTracker.setOnClickListener(v -> finish());
 
@@ -69,7 +73,9 @@ public class BoutTrackerActivity extends AppCompatActivity {
 
         btnTrackerMore.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(this, v);
-            popup.getMenu().add(0, 1, 0, "Bayar Deposit Escrow (Rp55.000)");
+            if (!userPaid && !isConfirmed) {
+                popup.getMenu().add(0, 1, 0, "Bayar Deposit Escrow (Rp55.000)");
+            }
             popup.getMenu().add(0, 2, 1, "Ketentuan Escrow & Jaminan");
             popup.getMenu().add(0, 3, 2, "Hubungi Layanan Bantuan Admin");
             popup.getMenu().add(0, 4, 3, "Batalkan / No Contest (Berat Tidak Sesuai)");

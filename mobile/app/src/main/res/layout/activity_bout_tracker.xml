@@ -271,7 +271,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Proposal terkirim · 14 Okt, 10.45"
+                            android:text="Proposal terkirim ke lawan"
                             android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -329,7 +329,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Ardi menerima · 14 Okt, 11.02"
+                            android:text="Lawan menyetujui jadwal &amp; berat"
                             android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -376,7 +376,7 @@
                             style="@style/TextAppearance.BP.Login.Body"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Awaiting Admin Verification"
+                            android:text="Pelunasan Escrow Otomatis"
                             android:textSize="14sp"
                             app:fontFamily="@font/inter_semibold" />
 
@@ -385,7 +385,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Bukti deposit diterima · 15 Okt, 09.10"
+                            android:text="Otomatis terkunci saat kedua deposit lunas"
                             android:textSize="11sp" />
 
                         <LinearLayout
@@ -402,7 +402,7 @@
                                 style="@style/TextAppearance.BP.Login.Label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="DALAM TINJAUAN"
+                                android:text="PROSES OTOMATIS"
                                 android:textColor="@color/bp_login_accent"
                                 android:textSize="9sp" />
                         </LinearLayout>
@@ -532,7 +532,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Belum boleh bertanding. Admin sedang memeriksa kedua deposit, persetujuan, dan pendamping gym."
+                    android:text="Jadwal laga otomatis terkunci saat kedua petarung melunasi deposit. Admin memantau proses dan dapat menginterupsi laga."
                     android:textColor="@color/bp_login_muted"
                     android:textSize="12sp"
                     app:lineHeight="16sp" />

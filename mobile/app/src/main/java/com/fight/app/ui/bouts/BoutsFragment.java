@@ -170,6 +170,7 @@ public class BoutsFragment extends Fragment {
                 intent.putExtra("schedule", !android.text.TextUtils.isEmpty(activeBout.notes) ? activeBout.notes : activeBout.scheduledAt);
                 intent.putExtra("venue", !android.text.TextUtils.isEmpty(activeBout.venueName) ? activeBout.venueName : activeBout.location);
                 intent.putExtra("status", activeBout.status);
+                intent.putExtra("user_paid", hasCurrentUserPaid(activeBout));
                 Fighter other = getOtherFighter(activeBout);
                 if (other != null) {
                     intent.putExtra("opponent_id", other.id);
@@ -234,12 +235,20 @@ public class BoutsFragment extends Fragment {
 
                 if (!active.isEmpty()) {
                     containerUpcoming.setVisibility(View.VISIBLE);
-                    // Prioritaskan bout yang butuh tindakan bayar/terima lebih dulu
+                    // Prioritaskan bout yang sudah APPROVED (siap tanding) atau butuh tindakan bayar
                     BoutItem chosen = active.get(0);
                     for (BoutItem b : active) {
-                        if ("accepted".equalsIgnoreCase(b.status) && !hasCurrentUserPaid(b)) {
+                        if ("approved".equalsIgnoreCase(b.status) || "confirmed".equalsIgnoreCase(b.status)) {
                             chosen = b;
                             break;
+                        }
+                    }
+                    if (!"approved".equalsIgnoreCase(chosen.status)) {
+                        for (BoutItem b : active) {
+                            if ("accepted".equalsIgnoreCase(b.status) && !hasCurrentUserPaid(b)) {
+                                chosen = b;
+                                break;
+                            }
                         }
                     }
                     activeBout = chosen;
