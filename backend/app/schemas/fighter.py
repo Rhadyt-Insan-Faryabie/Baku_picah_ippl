@@ -8,8 +8,11 @@ class FighterBase(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     email: EmailStr
     full_name: str | None = None
+    nickname: str | None = None
     phone: str | None = None
     city: str | None = None
+    gym: str | None = None
+    bio: str | None = None
     weight_kg: float | None = None
     height_cm: float | None = None
     martial_arts: list[str] | None = None
@@ -37,17 +40,17 @@ class FighterUpdate(BaseModel):
     """Partial profile update. Only provided fields are changed."""
 
     full_name: str | None = None
+    nickname: str | None = None
     phone: str | None = None
     city: str | None = None
+    gym: str | None = None
+    bio: str | None = None
     weight_kg: float | None = None
     height_cm: float | None = None
     martial_arts: list[str] | None = None
     payout_method: str | None = None
     payout_account: str | None = None
     ktp_image_url: str | None = None
-    wins: int | None = None
-    losses: int | None = None
-    draws: int | None = None
 
 
 class FighterOut(FighterBase):
@@ -74,8 +77,11 @@ class FighterPublic(BaseModel):
     id: int
     username: str
     full_name: str | None = None
+    nickname: str | None = None
     phone: str | None = None
     city: str | None = None
+    gym: str | None = None
+    bio: str | None = None
     weight_kg: float | None = None
     height_cm: float | None = None
     martial_arts: list[str] | None = None

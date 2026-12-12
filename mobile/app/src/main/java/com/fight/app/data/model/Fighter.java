@@ -15,9 +15,11 @@ public class Fighter {
     @SerializedName("full_name")
     public String fullName;
 
+    public String nickname;
     public String phone;
-
     public String city;
+    public String gym;
+    public String bio;
 
     @SerializedName("weight_kg")
     public Double weightKg;

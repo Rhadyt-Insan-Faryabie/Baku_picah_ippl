@@ -314,6 +314,15 @@ public class ProfileSetupActivity extends AppCompatActivity {
                         }
                     }
                 }
+                if (!TextUtils.isEmpty(f.nickname) && etNickname != null) {
+                    etNickname.setText(f.nickname);
+                }
+                if (!TextUtils.isEmpty(f.gym) && etGym != null) {
+                    etGym.setText(f.gym);
+                }
+                if (!TextUtils.isEmpty(f.bio) && etBio != null) {
+                    etBio.setText(f.bio);
+                }
                 etWins.setText(String.valueOf(f.wins));
                 etLosses.setText(String.valueOf(f.losses));
                 etDraws.setText(String.valueOf(f.draws));
@@ -577,19 +586,25 @@ public class ProfileSetupActivity extends AppCompatActivity {
         }
 
         String phone = etPhone != null ? text(etPhone) : "";
+        String nickname = etNickname != null ? text(etNickname) : "";
+        String gym = etGym != null ? text(etGym) : "";
+        String bio = etBio != null ? text(etBio) : "";
         UpdateProfileRequest body = new UpdateProfileRequest(
                 fullName,
                 city,
                 weight,
                 height,
                 selectedMartialArts,
-                wins,
-                losses,
-                draws,
+                null,
+                null,
+                null,
                 payoutMethod,
                 TextUtils.isEmpty(payoutAccount) ? null : payoutAccount,
                 selectedKtpDataUrl,
-                TextUtils.isEmpty(phone) ? null : phone
+                TextUtils.isEmpty(phone) ? null : phone,
+                TextUtils.isEmpty(nickname) ? null : nickname,
+                TextUtils.isEmpty(gym) ? null : gym,
+                TextUtils.isEmpty(bio) ? null : bio
         );
 
         setLoading(true);

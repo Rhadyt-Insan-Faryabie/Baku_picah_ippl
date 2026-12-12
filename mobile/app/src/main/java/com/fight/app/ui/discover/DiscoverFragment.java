@@ -446,7 +446,16 @@ public class DiscoverFragment extends Fragment {
             intent.putExtra("fighter_id", current.fighter.id);
             intent.putExtra("full_name", current.fighter.displayName());
             intent.putExtra("username", current.fighter.username);
+            if (!TextUtils.isEmpty(current.fighter.nickname)) {
+                intent.putExtra("nickname", current.fighter.nickname);
+            }
             intent.putExtra("city", current.fighter.city);
+            if (!TextUtils.isEmpty(current.fighter.gym)) {
+                intent.putExtra("gym", current.fighter.gym);
+            }
+            if (!TextUtils.isEmpty(current.fighter.bio)) {
+                intent.putExtra("bio", current.fighter.bio);
+            }
             if (current.fighter.weightKg != null) intent.putExtra("weight_kg", current.fighter.weightKg);
             if (current.fighter.heightCm != null) intent.putExtra("height_cm", current.fighter.heightCm);
             intent.putExtra("weight_class", current.fighter.weightClass);

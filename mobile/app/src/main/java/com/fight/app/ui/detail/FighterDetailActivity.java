@@ -108,8 +108,11 @@ public class FighterDetailActivity extends AppCompatActivity {
             btnChallenge.setText("Tantang " + fighterName.split(" ")[0]);
         }
 
+        String nickname = intent.getStringExtra("nickname");
         String username = intent.getStringExtra("username");
-        if (!TextUtils.isEmpty(username)) {
+        if (!TextUtils.isEmpty(nickname)) {
+            tvNickname.setText(nickname.toUpperCase(Locale.ROOT));
+        } else if (!TextUtils.isEmpty(username)) {
             tvNickname.setText("@" + username.toUpperCase(Locale.ROOT));
         } else {
             tvNickname.setText("FIGHTER AMATIR");
@@ -144,9 +147,11 @@ public class FighterDetailActivity extends AppCompatActivity {
             tvWeightHeight.setText("-");
         }
 
+        String gym = intent.getStringExtra("gym");
+        String bio = intent.getStringExtra("bio");
         if (tvStanceExp != null) tvStanceExp.setText("Amatir / Sparring");
-        if (tvGym != null) tvGym.setText("Lokasi Bebas / Mandiri");
-        if (tvBio != null) tvBio.setText("Petarung terdaftar Baku Picah. Siap bertanding secara sportif.");
+        if (tvGym != null) tvGym.setText(!TextUtils.isEmpty(gym) ? gym : "Lokasi Bebas / Mandiri");
+        if (tvBio != null) tvBio.setText(!TextUtils.isEmpty(bio) ? bio : "Petarung terdaftar Baku Picah. Siap bertanding secara sportif.");
 
         String photoDataUrl = intent.getStringExtra("ktp_image_url");
         if (!TextUtils.isEmpty(photoDataUrl) && ivPortrait != null) {

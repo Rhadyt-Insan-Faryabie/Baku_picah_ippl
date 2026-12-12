@@ -32,6 +32,6 @@
     <string name="setup_coach_label">Pelatih pendamping</string>
     <string name="setup_bio_label">Bio singkat</string>
     <string name="setup_agreement">Saya bersedia mengikuti aturan gym, memakai pelindung, dan menghormati keputusan pelatih.</string>
-    <string name="setup_step2_guidance">Profil ditinjau admin sebelum bout. Rekor awal berdasarkan deklarasi; hasil baru membutuhkan bukti.</string>
+    <string name="setup_step2_guidance">Profil ditinjau admin sebelum bout. Rekor Win/Loss/Draw tidak dapat diubah manual dan otomatis dihitung dari hasil pertandingan resmi.</string>
     <string name="setup_save_action">Simpan &amp; temukan fighter</string>
 </resources>

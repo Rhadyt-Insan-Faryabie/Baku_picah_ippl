@@ -50,6 +50,7 @@ public class ProfileFragment extends Fragment {
     private MaterialTextView tvDiscipline;
     private MaterialTextView tvWeightHeight;
     private MaterialTextView tvCity;
+    private MaterialTextView tvGym;
     private MaterialTextView tvBio;
 
     private MaterialTextView tvVerifiedBadge;
@@ -94,6 +95,7 @@ public class ProfileFragment extends Fragment {
         tvDiscipline = view.findViewById(R.id.tvDiscipline);
         tvWeightHeight = view.findViewById(R.id.tvWeightHeight);
         tvCity = view.findViewById(R.id.tvCity);
+        tvGym = view.findViewById(R.id.tvGym);
         tvBio = view.findViewById(R.id.tvBio);
         tvVerifiedBadge = view.findViewById(R.id.tvVerifiedBadge);
         tvFairPlayStatus = view.findViewById(R.id.tvFairPlayStatus);
@@ -155,7 +157,9 @@ public class ProfileFragment extends Fragment {
         String name = f.displayName();
         tvProfileName.setText(name != null ? name.toUpperCase(Locale.ROOT) : "PETARUNG");
 
-        if (f.username != null && !f.username.isEmpty()) {
+        if (!TextUtils.isEmpty(f.nickname)) {
+            tvProfileNickname.setText(f.nickname.toUpperCase(Locale.ROOT) + " · @" + (f.username != null ? f.username.toUpperCase(Locale.ROOT) : ""));
+        } else if (f.username != null && !f.username.isEmpty()) {
             tvProfileNickname.setText("@" + f.username.toUpperCase(Locale.ROOT));
         } else {
             tvProfileNickname.setText("THE CONTENDER");
@@ -201,8 +205,14 @@ public class ProfileFragment extends Fragment {
         }
         tvWeightHeight.setText(wh.length() > 0 ? wh.toString() : "-");
 
-        // City
+        // City & Gym & Bio
         tvCity.setText(f.city != null && !f.city.isEmpty() ? f.city : "Belum diatur");
+        if (tvGym != null) {
+            tvGym.setText(!TextUtils.isEmpty(f.gym) ? f.gym : "Mandiri / Bebas");
+        }
+        if (tvBio != null) {
+            tvBio.setText(!TextUtils.isEmpty(f.bio) ? "“" + f.bio + "”" : "“Petarung terdaftar Baku Picah. Menjunjung tinggi sportivitas dan rasa hormat di dalam ring.”");
+        }
 
         if (getContext() != null) {
             SessionManager.setSuspended(requireContext(), f.isSuspended());
