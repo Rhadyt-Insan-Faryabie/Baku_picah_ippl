@@ -70,7 +70,8 @@ function openDocumentPreview(type) {
 
 const filterTabs = computed(() => [
   { label: 'Semua', count: fightersList.value.length },
-  { label: 'Aktif', count: fightersList.value.filter((f) => f.status !== 'Banned').length },
+  { label: 'Aktif', count: fightersList.value.filter((f) => f.status === 'Active').length },
+  { label: 'Disuspend', count: fightersList.value.filter((f) => f.status === 'Suspended').length },
   { label: 'Dibanned', count: fightersList.value.filter((f) => f.status === 'Banned').length },
 ]);
 
@@ -86,7 +87,7 @@ async function loadRealFighters() {
         weightClass: f.weight_class || 'Catchweight',
         weightKg: f.weight_kg || 70,
         record: `${f.wins || 0}-${f.losses || 0}-${f.draws || 0}`,
-        status: f.verification_status === 'Banned' ? 'Banned' : 'Active',
+        status: f.verification_status === 'Banned' ? 'Banned' : (f.verification_status === 'Suspended' ? 'Suspended' : 'Active'),
         banReason: f.rejection_reason || '',
         idCardUrl: f.ktp_image_url || '',
         medicalCertUrl: '/mock/med_rambo.pdf',
@@ -109,7 +110,8 @@ onMounted(() => {
 const filteredFighters = computed(() => {
   return fightersList.value.filter((f) => {
     // Tab filter
-    if (currentFilter.value === 'Aktif' && f.status === 'Banned') return false;
+    if (currentFilter.value === 'Aktif' && f.status !== 'Active') return false;
+    if (currentFilter.value === 'Disuspend' && f.status !== 'Suspended') return false;
     if (currentFilter.value === 'Dibanned' && f.status !== 'Banned') return false;
 
     // Search query
@@ -237,11 +239,12 @@ async function confirmBan() {
                   <span
                     class="badge"
                     :class="{
-                      'badge--success': f.status !== 'Banned',
+                      'badge--success': f.status === 'Active',
+                      'badge--warning': f.status === 'Suspended',
                       'badge--danger': f.status === 'Banned',
                     }"
                   >
-                    {{ f.status === 'Banned' ? 'Dibanned' : 'Aktif' }}
+                    {{ f.status === 'Banned' ? 'Dibanned' : (f.status === 'Suspended' ? 'Suspend 7 Hari' : 'Aktif') }}
                   </span>
                 </td>
                 <td>
@@ -342,7 +345,7 @@ async function confirmBan() {
         <!-- Action CTAs -->
         <div class="detail__actions">
           <button
-            v-if="selectedFighter.status === 'Banned'"
+            v-if="selectedFighter.status === 'Banned' || selectedFighter.status === 'Suspended'"
             class="btn btn--primary btn--full"
             @click="unbanFighter"
           >
