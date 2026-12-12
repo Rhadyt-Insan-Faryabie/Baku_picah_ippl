@@ -7,9 +7,11 @@ import Footer from '../components/Footer.vue';
 
 const route = useRoute();
 const router = useRouter();
+// State pembuka/penutup sidebar: mobile pakai drawer (sidebarOpen), desktop pakai mode ringkas (sidebarCollapsed)
 const sidebarOpen = ref(false);
 const sidebarCollapsed = ref(false);
 
+// Fungsi tombol hamburger (≡): di layar <= 900px buka/tutup drawer HP, di desktop kecilkan/lebarkan sidebar
 function toggleSidebar() {
   if (window.innerWidth <= 900) {
     sidebarOpen.value = !sidebarOpen.value;
@@ -18,6 +20,7 @@ function toggleSidebar() {
   }
 }
 
+// Fungsi logout: hapus token & profil admin dari localStorage lalu arahkan ke halaman Login
 function logout() {
   localStorage.removeItem('bp_admin_token');
   localStorage.removeItem('bp_admin_user');
@@ -37,6 +40,7 @@ const titles = {
 
 <template>
   <div class="layout flex min-h-screen">
+    <!-- Komponen Navigasi Samping (Sidebar) -->
     <Sidebar
       :open="sidebarOpen"
       :collapsed="sidebarCollapsed"
@@ -44,11 +48,13 @@ const titles = {
       @logout="logout"
     />
     <div class="layout__main flex-1 flex flex-col min-w-0">
+      <!-- Komponen Navbar Atas (Topbar) -->
       <Topbar
         :title="titles[route.name] || 'BAKU PICAH CONTROL ROOM'"
         @toggle-sidebar="toggleSidebar"
         @logout="logout"
       />
+      <!-- Isi Halaman Aktif (berubah sesuai rute di router/index.js) -->
       <main class="layout__content flex-1">
         <router-view />
       </main>

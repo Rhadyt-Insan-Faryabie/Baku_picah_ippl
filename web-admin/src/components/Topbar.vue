@@ -33,6 +33,7 @@ const adminProfile = computed(() => {
 });
 const apiBaseUrl = api.defaults.baseURL || 'http://localhost:8000/api';
 
+// Ambil bout & laporan terbaru dari API Railway saat tombol lonceng notifikasi diklik
 async function loadNotifications() {
   loadingNotif.value = true;
   const items = [];
@@ -110,6 +111,7 @@ const transactionsOnDate = computed(() =>
   transactions.value.filter((item) => toLocalDateKey(item.date) === selectedDate.value),
 );
 
+// Tombol Kalender: buka popup filter transaksi escrow berdasarkan tanggal
 async function openDateModal() {
   showDateModal.value = true;
   loadingTx.value = true;
@@ -128,6 +130,7 @@ function goToEscrow() {
   router.push({ name: 'escrow' });
 }
 
+// Kotak Pencarian Global (Enter): arahkan ke halaman sesuai kata kunci (bt-, esc-, ds-, dll)
 function handleGlobalSearch() {
   const q = searchQuery.value.trim().toLowerCase();
   if (!q) return;
@@ -146,6 +149,7 @@ function handleGlobalSearch() {
   }
 }
 
+// Jam live di navbar atas (diperbarui otomatis setiap 30 detik)
 function updateClock() {
   const now = new Date();
   const options = {
@@ -177,6 +181,7 @@ onUnmounted(() => {
 <template>
   <header class="topbar">
     <div class="topbar__left">
+      <!-- Tombol Hamburger (≡): memicu toggleSidebar di AdminLayout.vue (responsif HP & desktop) -->
       <button class="topbar__hamburger btn-icon" @click="$emit('toggle-sidebar')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="3" y1="12" x2="21" y2="12"></line>

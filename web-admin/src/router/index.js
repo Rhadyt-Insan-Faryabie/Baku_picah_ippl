@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import AdminLayout from '../layouts/AdminLayout.vue';
 
+// Konfigurasi seluruh rute halaman Web Admin (login, dashboard, fighter, bout, escrow, arbitrase, master data, moderasi)
 const routes = [
   {
     path: '/login',
@@ -64,6 +65,7 @@ const router = createRouter({
   routes,
 });
 
+// Navigation Guard: cek token login di localStorage sebelum masuk halaman admin
 router.beforeEach((to) => {
   const isAuthed = Boolean(localStorage.getItem('bp_admin_token'));
   if (!to.meta.public && !isAuthed) {

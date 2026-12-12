@@ -8,6 +8,7 @@ defineProps({
 });
 const emit = defineEmits(['close', 'logout']);
 
+// Daftar menu navigasi sidebar kiri (masing-masing terhubung ke route name di router/index.js)
 const items = ref([
   {
     name: 'dashboard',
@@ -53,6 +54,7 @@ const items = ref([
   },
 ]);
 
+// Ambil jumlah Fighter, Bout aktif, & transaksi Escrow dari API Railway untuk badge angka di sidebar
 onMounted(async () => {
   const [fRes, bRes, eRes] = await Promise.allSettled([
     api.get('/fighters/admin-list'),
@@ -71,12 +73,14 @@ onMounted(async () => {
   }
 });
 
+// Tombol keluar (logout): kirim event ke AdminLayout.vue
 function handleLogout() {
   emit('logout');
 }
 </script>
 
 <template>
+  <!-- Sidebar kiri: class --open untuk drawer di HP, --collapsed untuk mode ringkas di desktop -->
   <aside class="sidebar" :class="{ 'sidebar--open': open, 'sidebar--collapsed': collapsed }">
     <!-- Brand Header -->
     <router-link :to="{ name: 'dashboard' }" class="sidebar__brand" @click="$emit('close')">
@@ -348,6 +352,7 @@ function handleLogout() {
   display: none;
 }
 
+/* Responsif HP/Tablet (<= 900px): sidebar jadi drawer geser dari kiri dengan backdrop gelap */
 @media (max-width: 900px) {
   .sidebar {
     position: fixed;
