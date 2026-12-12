@@ -431,6 +431,10 @@ public class ProfileSetupActivity extends AppCompatActivity {
     }
 
     private void validateAndProceedToStep2() {
+        if (TextUtils.isEmpty(selectedKtpDataUrl)) {
+            Toast.makeText(this, "Unggah foto KTP terlebih dahulu untuk verifikasi identitas", Toast.LENGTH_SHORT).show();
+            return;
+        }
         String fullName = text(etFullName);
         String phone = text(etPhone);
         String heightStr = text(etHeight);

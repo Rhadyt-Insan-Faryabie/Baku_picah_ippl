@@ -3,9 +3,9 @@
     <!-- Step 1 -->
     <string name="setup_step1_eyebrow">LANGKAH 1 DARI 2</string>
     <string name="setup_step1_title">Identitas fighter</string>
-    <string name="setup_photo_eyebrow">WAJAH DI BALIK AMBISI</string>
-    <string name="setup_photo_hint">Foto wajah jelas. Tanpa filter berlebihan.</string>
-    <string name="setup_photo_action">Unggah foto</string>
+    <string name="setup_photo_eyebrow">FOTO KTP (VERIFIKASI IDENTITAS)</string>
+    <string name="setup_photo_hint">Unggah foto KTP yang jelas (usia minimal 18 tahun).</string>
+    <string name="setup_photo_action">Unggah Foto KTP</string>
     <string name="setup_fullname_label">Nama lengkap</string>
     <string name="setup_nickname_label">Nickname / Nama Panggung</string>
     <string name="setup_birthdate_label">Tanggal lahir</string>
