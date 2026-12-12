@@ -58,6 +58,11 @@ def create_bout(
         )
 
     opponent = _get_fighter(db, payload.opponent_id)
+    if getattr(opponent, "verification_status", "Active") in ("Banned", "Suspended"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Lawan sedang dibanned atau disuspend, tidak dapat diajak bertanding",
+        )
 
     # Satu pasangan petarung hanya boleh punya 1 bout aktif; rematch baru diizinkan setelah bout selesai/batal
     existing_active = db.scalar(
