@@ -102,3 +102,20 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     fighter: FighterOut
+
+
+class RegisterPendingOut(BaseModel):
+    message: str
+    email: str
+    requires_verification: bool = True
+    email_sent: bool = True
+    dev_otp: str | None = None
+
+
+class VerifyEmailOtpRequest(BaseModel):
+    email: str
+    otp_code: str = Field(min_length=4, max_length=10)
+
+
+class ResendOtpRequest(BaseModel):
+    email: str

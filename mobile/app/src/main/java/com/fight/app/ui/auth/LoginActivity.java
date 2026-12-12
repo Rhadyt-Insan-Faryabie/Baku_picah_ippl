@@ -141,7 +141,33 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onError(String message) {
                 setLoading(false);
-                Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show();
+                if (message != null && message.contains("Email belum diverifikasi") && email.contains("@")) {
+                    AuthApi.resendOtp(email, new ApiCallback<com.fight.app.data.model.RegisterOtpResponse>() {
+                        @Override
+                        public void onSuccess(com.fight.app.data.model.RegisterOtpResponse otpData) {
+                            if (isFinishing()) return;
+                            EmailOtpDialogHelper.show(
+                                    LoginActivity.this,
+                                    otpData != null && !TextUtils.isEmpty(otpData.email) ? otpData.email : email,
+                                    otpData != null ? otpData.devOtp : null,
+                                    auth -> {
+                                        SessionManager.save(LoginActivity.this, auth.accessToken,
+                                                auth.fighter.id, auth.fighter.username, auth.fighter.fullName);
+                                        boolean complete = auth.fighter != null && auth.fighter.isProfileComplete();
+                                        startActivity(new Intent(LoginActivity.this,
+                                                complete ? MainActivity.class : ProfileSetupActivity.class));
+                                        finish();
+                                    });
+                        }
+
+                        @Override
+                        public void onError(String err) {
+                            Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                } else {
+                    Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show();
+                }
             }
         });
     }

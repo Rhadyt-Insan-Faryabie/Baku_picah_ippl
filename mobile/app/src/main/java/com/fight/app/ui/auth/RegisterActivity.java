@@ -23,6 +23,7 @@ import com.fight.app.data.SessionManager;
 import com.fight.app.data.api.ApiCallback;
 import com.fight.app.data.api.AuthApi;
 import com.fight.app.data.model.AuthResponse;
+import com.fight.app.data.model.RegisterOtpResponse;
 import com.fight.app.data.model.RegisterRequest;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -128,13 +129,15 @@ public class RegisterActivity extends AppCompatActivity {
 
         requestState.loading.observe(this, loading -> {
             setLoading(Boolean.TRUE.equals(loading));
-            AuthResponse response = requestState.response;
-            requestState.response = null;
-            if (response != null) {
-                SessionManager.save(this, response.accessToken,
-                        response.fighter.id, response.fighter.username, response.fighter.fullName);
-                startActivity(new Intent(this, ProfileSetupActivity.class));
-                finish();
+            RegisterOtpResponse otpResponse = requestState.otpResponse;
+            requestState.otpResponse = null;
+            if (otpResponse != null) {
+                EmailOtpDialogHelper.show(this, otpResponse.email, otpResponse.devOtp, authResponse -> {
+                    SessionManager.save(this, authResponse.accessToken,
+                            authResponse.fighter.id, authResponse.fighter.username, authResponse.fighter.fullName);
+                    startActivity(new Intent(this, ProfileSetupActivity.class));
+                    finish();
+                });
             } else if (requestState.failed) {
                 requestState.failed = false;
                 String message = requestState.error;
@@ -283,7 +286,7 @@ public class RegisterActivity extends AppCompatActivity {
     /** Retain an in-flight request across rotation without retaining an Activity. */
     public static class RegisterState extends ViewModel {
         final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
-        AuthResponse response;
+        RegisterOtpResponse otpResponse;
         String error;
         boolean failed;
         private boolean cleared;
@@ -291,11 +294,11 @@ public class RegisterActivity extends AppCompatActivity {
         void register(RegisterRequest body) {
             if (Boolean.TRUE.equals(loading.getValue())) return;
             loading.setValue(true);
-            AuthApi.register(body, new ApiCallback<AuthResponse>() {
+            AuthApi.register(body, new ApiCallback<RegisterOtpResponse>() {
                 @Override
-                public void onSuccess(AuthResponse data) {
+                public void onSuccess(RegisterOtpResponse data) {
                     if (cleared) return;
-                    response = data;
+                    otpResponse = data;
                     loading.setValue(false);
                 }
 

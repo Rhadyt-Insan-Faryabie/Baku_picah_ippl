@@ -1,4 +1,5 @@
 """Authentication routes."""
+from datetime import datetime, timedelta
 import json
 import re
 import secrets
@@ -14,21 +15,38 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.fighter import Fighter
-from app.schemas.fighter import FighterCreate, FighterLogin, FighterOut, GoogleAuthRequest, Token
+from app.schemas.fighter import (
+    FighterCreate,
+    FighterLogin,
+    FighterOut,
+    GoogleAuthRequest,
+    RegisterPendingOut,
+    ResendOtpRequest,
+    Token,
+    VerifyEmailOtpRequest,
+)
+from app.services.email_service import send_otp_email
 
 router = APIRouter()
 
 
-@router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
+def _issue_email_otp(fighter: Fighter) -> str:
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    fighter.email_otp_code = otp
+    fighter.email_otp_expires_at = datetime.utcnow() + timedelta(minutes=10)
+    return otp
+
+
+@router.post("/register", response_model=RegisterPendingOut, status_code=status.HTTP_201_CREATED)
 def register(payload: FighterCreate, db: Session = Depends(get_db)):
-    """Register a new fighter account and return an access token."""
+    """Register a new fighter account and send 6-digit email OTP via Brevo."""
     normalized_email = str(payload.email).strip().lower()
     normalized_username = payload.username.strip()
 
     existing_email = db.scalar(
         select(Fighter).where(func.lower(Fighter.email) == normalized_email)
     )
-    if existing_email is not None:
+    if existing_email is not None and getattr(existing_email, "email_verified", True):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Email sudah terdaftar. Satu email hanya dapat digunakan untuk satu akun.",
@@ -37,28 +55,109 @@ def register(payload: FighterCreate, db: Session = Depends(get_db)):
     existing_username = db.scalar(
         select(Fighter).where(func.lower(Fighter.username) == normalized_username.lower())
     )
-    if existing_username is not None:
+    if existing_username is not None and (existing_email is None or existing_username.id != existing_email.id):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Username sudah digunakan. Pilih username lain.",
         )
 
-    fighter = Fighter(
-        username=normalized_username,
+    if existing_email is not None:
+        fighter = existing_email
+        fighter.username = normalized_username
+        fighter.password_hash = hash_password(payload.password)
+        fighter.full_name = payload.full_name or fighter.full_name
+        fighter.email_verified = False
+    else:
+        fighter = Fighter(
+            username=normalized_username,
+            email=normalized_email,
+            password_hash=hash_password(payload.password),
+            full_name=payload.full_name,
+            city=payload.city,
+            weight_kg=payload.weight_kg,
+            height_cm=payload.height_cm,
+            martial_arts=payload.martial_arts,
+            email_verified=False,
+        )
+        db.add(fighter)
+
+    otp = _issue_email_otp(fighter)
+    db.commit()
+    db.refresh(fighter)
+
+    sent, _ = send_otp_email(normalized_email, fighter.full_name or normalized_username, otp)
+    return RegisterPendingOut(
+        message=(
+            f"Kode OTP telah dikirim ke {normalized_email}"
+            if sent
+            else f"Kode OTP dibuat untuk {normalized_email} (Brevo belum dikonfigurasi)"
+        ),
         email=normalized_email,
-        password_hash=hash_password(payload.password),
-        full_name=payload.full_name,
-        city=payload.city,
-        weight_kg=payload.weight_kg,
-        height_cm=payload.height_cm,
-        martial_arts=payload.martial_arts,
+        requires_verification=True,
+        email_sent=sent,
+        dev_otp=None if sent else otp,
     )
-    db.add(fighter)
+
+
+@router.post("/verify-email", response_model=Token)
+def verify_email_otp(payload: VerifyEmailOtpRequest, db: Session = Depends(get_db)):
+    """Verify 6-digit email OTP and issue access token."""
+    normalized_email = payload.email.strip().lower()
+    code = payload.otp_code.strip()
+
+    fighter = db.scalar(select(Fighter).where(func.lower(Fighter.email) == normalized_email))
+    if fighter is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Akun tidak ditemukan")
+
+    if getattr(fighter, "email_verified", True):
+        token = create_access_token(str(fighter.id))
+        return Token(access_token=token, fighter=FighterOut.model_validate(fighter))
+
+    if not fighter.email_otp_code or fighter.email_otp_code != code:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Kode OTP salah")
+
+    if fighter.email_otp_expires_at is None or datetime.utcnow() > fighter.email_otp_expires_at:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Kode OTP sudah kedaluwarsa. Silakan kirim ulang kode baru.",
+        )
+
+    fighter.email_verified = True
+    fighter.email_otp_code = None
+    fighter.email_otp_expires_at = None
     db.commit()
     db.refresh(fighter)
 
     token = create_access_token(str(fighter.id))
     return Token(access_token=token, fighter=FighterOut.model_validate(fighter))
+
+
+@router.post("/resend-otp", response_model=RegisterPendingOut)
+def resend_email_otp(payload: ResendOtpRequest, db: Session = Depends(get_db)):
+    """Resend a fresh 6-digit email OTP via Brevo."""
+    normalized_email = payload.email.strip().lower()
+    fighter = db.scalar(select(Fighter).where(func.lower(Fighter.email) == normalized_email))
+    if fighter is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Email tidak ditemukan")
+
+    if getattr(fighter, "email_verified", True):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email sudah terverifikasi")
+
+    otp = _issue_email_otp(fighter)
+    db.commit()
+
+    sent, _ = send_otp_email(normalized_email, fighter.full_name or fighter.username, otp)
+    return RegisterPendingOut(
+        message=(
+            f"Kode OTP baru telah dikirim ke {normalized_email}"
+            if sent
+            else f"Kode OTP baru dibuat untuk {normalized_email} (Brevo belum dikonfigurasi)"
+        ),
+        email=normalized_email,
+        requires_verification=True,
+        email_sent=sent,
+        dev_otp=None if sent else otp,
+    )
 
 
 def _unique_username_from_email(db: Session, email: str) -> str:
@@ -117,8 +216,15 @@ def login_with_google(payload: GoogleAuthRequest, db: Session = Depends(get_db))
             email=verified_email,
             password_hash=hash_password(secrets.token_urlsafe(24)),
             full_name=verified_name or username.replace("_", " ").title(),
+            email_verified=True,
         )
         db.add(fighter)
+        db.commit()
+        db.refresh(fighter)
+    elif not getattr(fighter, "email_verified", True):
+        fighter.email_verified = True
+        fighter.email_otp_code = None
+        fighter.email_otp_expires_at = None
         db.commit()
         db.refresh(fighter)
 
@@ -144,6 +250,12 @@ def login(payload: FighterLogin, db: Session = Depends(get_db)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email atau password salah",
         )
+    if not getattr(fighter, "email_verified", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email belum diverifikasi. Masukkan kode OTP yang dikirim ke emailmu.",
+        )
+
     refresh_suspension_if_expired(fighter, db)
 
     v_status = getattr(fighter, "verification_status", "Active")
@@ -213,8 +325,15 @@ def login_with_google(payload: GoogleAuthRequest, db: Session = Depends(get_db))
             email=verified_email,
             password_hash=hash_password(secrets.token_urlsafe(24)),
             full_name=verified_name or username.replace("_", " ").title(),
+            email_verified=True,
         )
         db.add(fighter)
+        db.commit()
+        db.refresh(fighter)
+    elif not getattr(fighter, "email_verified", True):
+        fighter.email_verified = True
+        fighter.email_otp_code = None
+        fighter.email_otp_expires_at = None
         db.commit()
         db.refresh(fighter)
 

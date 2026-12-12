@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     # Google OAuth (optional Web Client ID for strict id_token verification)
     google_client_id: str = ""
 
+    # Brevo Transactional Email API
+    brevo_api_key: str = ""
+    brevo_sender_email: str = ""
+    brevo_sender_name: str = "Baku Picah"
+
     @property
     def database_url(self) -> str:
         if self.database_url_override:

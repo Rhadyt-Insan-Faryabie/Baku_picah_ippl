@@ -3,6 +3,7 @@ package com.fight.app.data.api;
 import com.fight.app.data.model.AuthResponse;
 import com.fight.app.data.model.Fighter;
 import com.fight.app.data.model.LoginRequest;
+import com.fight.app.data.model.RegisterOtpResponse;
 import com.fight.app.data.model.RegisterRequest;
 import com.fight.app.data.model.UpdateProfileRequest;
 
@@ -26,8 +27,21 @@ public final class AuthApi {
         ApiClient.post("/auth/google", body, null, AuthResponse.class, callback);
     }
 
-    public static void register(RegisterRequest body, ApiCallback<AuthResponse> callback) {
-        ApiClient.post("/auth/register", body, null, AuthResponse.class, callback);
+    public static void register(RegisterRequest body, ApiCallback<RegisterOtpResponse> callback) {
+        ApiClient.post("/auth/register", body, null, RegisterOtpResponse.class, callback);
+    }
+
+    public static void verifyEmailOtp(String email, String otpCode, ApiCallback<AuthResponse> callback) {
+        java.util.Map<String, Object> body = new java.util.HashMap<>();
+        body.put("email", email);
+        body.put("otp_code", otpCode);
+        ApiClient.post("/auth/verify-email", body, null, AuthResponse.class, callback);
+    }
+
+    public static void resendOtp(String email, ApiCallback<RegisterOtpResponse> callback) {
+        java.util.Map<String, Object> body = new java.util.HashMap<>();
+        body.put("email", email);
+        ApiClient.post("/auth/resend-otp", body, null, RegisterOtpResponse.class, callback);
     }
 
     public static void me(String token, ApiCallback<Fighter> callback) {

@@ -1,7 +1,7 @@
 """Fighter ORM model."""
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, Float, Integer, String, Text, func
+from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text, func
 from sqlalchemy.dialects.mysql import LONGTEXT
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -43,6 +43,9 @@ class Fighter(Base):
     verification_status: Mapped[str] = mapped_column(String(30), default="Awaiting Verification")
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     suspended_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=True)
+    email_otp_code: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    email_otp_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     wins: Mapped[int] = mapped_column(Integer, default=0)
     losses: Mapped[int] = mapped_column(Integer, default=0)
