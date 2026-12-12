@@ -104,6 +104,19 @@ def apply_sanction(
     report.status = "Resolved"
     report.resolved_at = datetime.utcnow()
 
+    if payload.action in ("suspend", "ban"):
+        target_fighter = db.get(Fighter, report.target_id)
+        if target_fighter is not None:
+            target_fighter.verification_status = "Banned"
+            target_fighter.rejection_reason = (
+                payload.note
+                or (
+                    "Akun di-suspend sementara (7 hari) oleh Admin"
+                    if payload.action == "suspend"
+                    else "Akun dibanned permanen oleh Admin"
+                )
+            )
+
     db.commit()
     db.refresh(report)
     return _to_report_out(report, db)

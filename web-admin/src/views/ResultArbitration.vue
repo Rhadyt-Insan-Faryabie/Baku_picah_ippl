@@ -77,7 +77,7 @@ function mapBoutToArbitration(b, reportsList = []) {
     venue: b.venue_name || b.location || 'Arena Netral',
     rules: b.rules || 'MMA · 3×2 Menit',
     date: new Date(b.updated_at || b.created_at).toLocaleDateString('id-ID'),
-    status: matchedReport ? 'Pending Review' : (isDone ? 'Resolved' : 'Pending Review'),
+    status: (matchedReport && matchedReport.status === 'Pending') ? 'Pending Review' : (isDone ? 'Resolved' : 'Pending Review'),
     escrowAmount: totalEscrow,
     labelA,
     claimed: textA,
