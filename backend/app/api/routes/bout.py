@@ -2,7 +2,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -58,6 +58,22 @@ def create_bout(
         )
 
     opponent = _get_fighter(db, payload.opponent_id)
+
+    # Satu pasangan petarung hanya boleh punya 1 bout aktif; rematch baru diizinkan setelah bout selesai/batal
+    existing_active = db.scalar(
+        select(Bout)
+        .where(
+            or_(
+                and_(Bout.challenger_id == current_user.id, Bout.opponent_id == opponent.id),
+                and_(Bout.challenger_id == opponent.id, Bout.opponent_id == current_user.id),
+            ),
+            Bout.status.in_((PENDING, ACCEPTED, AWAITING_ADMIN, APPROVED)),
+        )
+        .order_by(Bout.id.desc())
+    )
+    if existing_active is not None:
+        return _preload_fighters(db, existing_active)
+
     weight_class = weight_class_for(current_user.weight_kg) or weight_class_for(opponent.weight_kg)
 
     bout = Bout(
