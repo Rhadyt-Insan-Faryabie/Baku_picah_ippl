@@ -52,6 +52,7 @@
             android:contentDescription="Menu Bout"
             android:padding="11dp"
             android:scaleType="fitCenter"
+            android:visibility="gone"
             app:srcCompat="@drawable/bp_login_more" />
     </LinearLayout>
 
