@@ -372,7 +372,12 @@ public class BoutsFragment extends Fragment {
         }
 
         if (btnPayDeposit != null) {
-            if (needsOpponentAccept(b)) {
+            if (SessionManager.isSuspended(requireContext())) {
+                btnPayDeposit.setVisibility(View.VISIBLE);
+                btnPayDeposit.setEnabled(false);
+                btnPayDeposit.setAlpha(0.6f);
+                btnPayDeposit.setText("Akun Disuspend (Mode Baca Saja)");
+            } else if (needsOpponentAccept(b)) {
                 btnPayDeposit.setVisibility(View.VISIBLE);
                 btnPayDeposit.setEnabled(true);
                 btnPayDeposit.setAlpha(1.0f);

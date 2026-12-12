@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_active_fighter
 from app.core.database import get_db
 from app.models.fighter import Fighter
 from app.models.swipe import LIKE, PASS, Swipe
@@ -135,7 +135,7 @@ def recommendations(
 @router.post("/{target_id}/like", response_model=SwipeResult)
 def like(
     target_id: int,
-    current_user: Fighter = Depends(get_current_user),
+    current_user: Fighter = Depends(require_active_fighter),
     db: Session = Depends(get_db),
 ):
     """Like an opponent. Reports a match if they already liked you."""
@@ -148,7 +148,7 @@ def like(
 @router.post("/{target_id}/pass", response_model=SwipeResult)
 def pass_profile(
     target_id: int,
-    current_user: Fighter = Depends(get_current_user),
+    current_user: Fighter = Depends(require_active_fighter),
     db: Session = Depends(get_db),
 ):
     """Pass on an opponent so they stop appearing in discovery."""

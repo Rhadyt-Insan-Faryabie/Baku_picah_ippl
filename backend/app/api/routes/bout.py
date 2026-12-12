@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_active_fighter
 from app.core.database import get_db
 from app.models.bout import (
     ACCEPTED,
@@ -47,7 +47,7 @@ def _preload_fighters(db: Session, bout: Bout) -> Bout:
 @router.post("/", response_model=BoutOut, status_code=status.HTTP_201_CREATED)
 def create_bout(
     payload: BoutCreate,
-    current_user: Fighter = Depends(get_current_user),
+    current_user: Fighter = Depends(require_active_fighter),
     db: Session = Depends(get_db),
 ):
     """FR-011: Mengajukan Pertandingan / Tantangan."""
@@ -140,7 +140,7 @@ def get_bout(
 def accept_bout(
     bout_id: int,
     payload: BoutAccept,
-    current_user: Fighter = Depends(get_current_user),
+    current_user: Fighter = Depends(require_active_fighter),
     db: Session = Depends(get_db),
 ):
     """FR-012 & FR-014: Lawan menyetujui tantangan & jadwal pertandingan."""
@@ -168,7 +168,7 @@ def accept_bout(
 def pay_deposit(
     bout_id: int,
     payload: BoutDeposit,
-    current_user: Fighter = Depends(get_current_user),
+    current_user: Fighter = Depends(require_active_fighter),
     db: Session = Depends(get_db),
 ):
     """FR-013: Melakukan Deposit Escrow Pertandingan."""
@@ -309,7 +309,7 @@ def reject_bout(
 def submit_bout_result(
     bout_id: int,
     payload: BoutResultSubmit,
-    current_user: Fighter = Depends(get_current_user),
+    current_user: Fighter = Depends(require_active_fighter),
     db: Session = Depends(get_db),
 ):
     """FR-007 & FR-017: Menentukan Hasil Pertandingan & Memberikan Rating."""

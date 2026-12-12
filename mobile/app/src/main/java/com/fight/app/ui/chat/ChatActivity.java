@@ -205,6 +205,16 @@ public class ChatActivity extends AppCompatActivity {
                     }
                 }
                 MaterialTextView tvAgreementStatus = findViewById(R.id.tvAgreementStatus);
+                if (SessionManager.isSuspended(ChatActivity.this)) {
+                    btnProposeMatch.setVisibility(View.VISIBLE);
+                    btnProposeMatch.setEnabled(false);
+                    btnProposeMatch.setAlpha(0.6f);
+                    btnProposeMatch.setText("Akun Disuspend (Mode Baca Saja)");
+                    if (tvAgreementStatus != null) {
+                        tvAgreementStatus.setText("Akunmu sedang disuspend — mode baca saja, tidak dapat mengajukan rematch atau membayar deposit.");
+                    }
+                    return;
+                }
                 if (activeBout != null) {
                     boolean isPendingAccept = "pending".equalsIgnoreCase(activeBout.status) && !activeBout.opponentAccepted;
                     if (isPendingAccept) {

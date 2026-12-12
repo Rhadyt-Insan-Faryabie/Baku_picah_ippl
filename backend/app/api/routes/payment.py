@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_active_fighter
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.bout import APPROVED, PENDING, Bout
@@ -39,7 +39,7 @@ class WebhookPayload(BaseModel):
 @router.post("/charge-qris")
 def create_qris_charge(
     payload: QrisChargeRequest,
-    current_user: Fighter = Depends(get_current_user),
+    current_user: Fighter = Depends(require_active_fighter),
     db: Session = Depends(get_db),
 ):
     """Generate dynamic automated QRIS for bout deposit (Midtrans / Xendit flow)."""
@@ -71,7 +71,7 @@ def create_qris_charge(
 @router.post("/charge-va")
 def create_va_charge(
     payload: VaChargeRequest,
-    current_user: Fighter = Depends(get_current_user),
+    current_user: Fighter = Depends(require_active_fighter),
     db: Session = Depends(get_db),
 ):
     """Generate Virtual Account (VA) number for bout deposit (BCA/BNI/BRI/Mandiri)."""

@@ -58,6 +58,15 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onSuccess(Fighter fighter) {
                 if (isFinishing()) return;
+                boolean suspended = fighter != null && fighter.isSuspended();
+                SessionManager.setSuspended(MainActivity.this, suspended);
+                if (suspended) {
+                    android.widget.Toast.makeText(
+                            MainActivity.this,
+                            "Akun sedang disuspend (Mode Baca Saja). Kamu hanya bisa melihat-lihat.",
+                            android.widget.Toast.LENGTH_LONG
+                    ).show();
+                }
                 if (fighter != null && !fighter.isProfileComplete()) {
                     Intent intent = new Intent(MainActivity.this, ProfileSetupActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

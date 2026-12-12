@@ -41,9 +41,16 @@ public class Fighter {
     @SerializedName("ktp_image_url")
     public String ktpImageUrl;
 
+    @SerializedName("verification_status")
+    public String verificationStatus;
+
     public int wins;
     public int losses;
     public int draws;
+
+    public boolean isSuspended() {
+        return "Suspended".equalsIgnoreCase(verificationStatus);
+    }
 
     public String displayName() {
         if (fullName != null && !fullName.isEmpty()) {

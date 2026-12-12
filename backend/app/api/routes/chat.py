@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_active_fighter
 from app.core.database import get_db
 from app.models.bout import CANCELLED, COMPLETED, REJECTED, Bout
 from app.models.fighter import Fighter
@@ -120,6 +120,14 @@ def get_chat_status(
     partner = db.get(Fighter, partner_id)
     if not partner:
         raise HTTPException(404, "Pengguna tidak ditemukan")
+    if current_user.role != "admin" and getattr(current_user, "verification_status", "Active") == "Suspended":
+        return {
+            "can_send": False,
+            "user_paid": False,
+            "partner_paid": False,
+            "bout_id": None,
+            "reason": "Akun sedang disuspend (Mode Baca Saja) — tidak dapat mengirim pesan.",
+        }
     return _get_chat_deposit_permission(db, current_user.id, partner_id)
 
 
@@ -162,7 +170,7 @@ def get_messages(
 def send_message(
     partner_id: int,
     payload: MessageCreate,
-    current_user: Fighter = Depends(get_current_user),
+    current_user: Fighter = Depends(require_active_fighter),
     db: Session = Depends(get_db),
 ):
     """Mengirim pesan chat 1-on-1 ke lawan tanding."""
