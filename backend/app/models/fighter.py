@@ -39,6 +39,7 @@ class Fighter(Base):
     # Status verifikasi identitas oleh admin (akun tetap aktif langsung saat daftar)
     verification_status: Mapped[str] = mapped_column(String(30), default="Awaiting Verification")
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    suspended_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     wins: Mapped[int] = mapped_column(Integer, default=0)
     losses: Mapped[int] = mapped_column(Integer, default=0)

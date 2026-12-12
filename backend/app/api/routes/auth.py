@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, refresh_suspension_if_expired
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import create_access_token, hash_password, verify_password
@@ -144,6 +144,8 @@ def login(payload: FighterLogin, db: Session = Depends(get_db)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email atau password salah",
         )
+    refresh_suspension_if_expired(fighter, db)
+
     v_status = getattr(fighter, "verification_status", "Active")
     if v_status == "Banned":
         raise HTTPException(

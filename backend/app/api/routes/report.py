@@ -1,5 +1,5 @@
 """Routes for reporting fighters and admin moderation (FR-015, FR-020, FR-021)."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -108,6 +108,11 @@ def apply_sanction(
         target_fighter = db.get(Fighter, report.target_id)
         if target_fighter is not None:
             target_fighter.verification_status = "Suspended" if payload.action == "suspend" else "Banned"
+            target_fighter.suspended_until = (
+                datetime.utcnow() + timedelta(days=7)
+                if payload.action == "suspend"
+                else None
+            )
             target_fighter.rejection_reason = (
                 payload.note
                 or (

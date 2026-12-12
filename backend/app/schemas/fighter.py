@@ -59,6 +59,7 @@ class FighterOut(FighterBase):
     draws: int
     verification_status: str = "Awaiting Verification"
     rejection_reason: str | None = None
+    suspended_until: datetime | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -85,6 +86,7 @@ class FighterPublic(BaseModel):
     ktp_image_url: str | None = None
     verification_status: str = "Awaiting Verification"
     rejection_reason: str | None = None
+    suspended_until: datetime | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

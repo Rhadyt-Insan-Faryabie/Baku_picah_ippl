@@ -19,6 +19,7 @@ try:
             "ALTER TABLE fighters ADD COLUMN ktp_image_url TEXT NULL",
             "ALTER TABLE fighters ADD COLUMN verification_status VARCHAR(30) NOT NULL DEFAULT 'Awaiting Verification'",
             "ALTER TABLE fighters ADD COLUMN rejection_reason TEXT NULL",
+            "ALTER TABLE fighters ADD COLUMN suspended_until DATETIME NULL",
             "ALTER TABLE bouts ADD COLUMN escrow_refunded BOOLEAN NOT NULL DEFAULT 0",
             "ALTER TABLE bouts ADD COLUMN no_show_fighter_id INT NULL",
             "ALTER TABLE bouts ADD COLUMN refunded_at DATETIME NULL",

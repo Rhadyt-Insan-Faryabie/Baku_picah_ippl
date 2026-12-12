@@ -1,4 +1,6 @@
 """Shared FastAPI dependencies (authentication)."""
+from datetime import datetime
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -32,6 +34,8 @@ def get_current_user(
     if fighter is None:
         raise unauthorized
 
+    refresh_suspension_if_expired(fighter, db)
+
     if fighter.role != "admin":
         v_status = getattr(fighter, "verification_status", "Active")
         if v_status == "Banned":
@@ -41,6 +45,20 @@ def get_current_user(
             )
 
     return fighter
+
+
+def refresh_suspension_if_expired(fighter: Fighter, db: Session) -> None:
+    """Automatically restore Active status when a temporary suspension expires."""
+    if (
+        getattr(fighter, "verification_status", "Active") == "Suspended"
+        and getattr(fighter, "suspended_until", None) is not None
+        and datetime.utcnow() >= fighter.suspended_until
+    ):
+        fighter.verification_status = "Active"
+        fighter.suspended_until = None
+        fighter.rejection_reason = None
+        db.commit()
+        db.refresh(fighter)
 
 
 def require_active_fighter(

@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, refresh_suspension_if_expired
 from app.core.database import get_db
 from app.models.fighter import Fighter
 from app.schemas.fighter import FighterOut, FighterPublic, FighterUpdate
@@ -57,6 +57,8 @@ def list_fighters(
         .where(Fighter.role == "fighter")
         .order_by(Fighter.full_name, Fighter.username)
     ).all()
+    for f in fighters:
+        refresh_suspension_if_expired(f, db)
     return fighters
 
 
@@ -107,6 +109,7 @@ def ban_fighter(
     if not fighter:
         raise HTTPException(status_code=404, detail="Petarung tidak ditemukan")
     fighter.verification_status = "Banned"
+    fighter.suspended_until = None
     fighter.rejection_reason = payload.reason
     db.commit()
     db.refresh(fighter)
@@ -126,6 +129,7 @@ def unban_fighter(
     if not fighter:
         raise HTTPException(status_code=404, detail="Petarung tidak ditemukan")
     fighter.verification_status = "Active"
+    fighter.suspended_until = None
     fighter.rejection_reason = None
     db.commit()
     db.refresh(fighter)
