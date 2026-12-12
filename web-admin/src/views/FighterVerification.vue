@@ -17,55 +17,23 @@ const banReason = ref('');
 const showBanModal = ref(false);
 const previewDoc = ref(null);
 
-function openDocumentPreview(type) {
+function openDocumentPreview() {
   if (!selectedFighter.value) return;
   const f = selectedFighter.value;
-  if (type === 'ktp') {
-    const hasPhoto = Boolean(f.idCardUrl && (f.idCardUrl.startsWith('data:image') || f.idCardUrl.startsWith('http')));
-    previewDoc.value = {
-      title: 'Kartu Tanda Penduduk (KTP)',
-      icon: '🪪',
-      fighter: f.name,
-      imageUrl: hasPhoto ? f.idCardUrl : '',
-      fileUrl: hasPhoto ? 'Foto terunggah dari aplikasi mobile' : (f.idCardUrl || 'Belum diunggah'),
-      summary: 'Verifikasi identitas, usia minimal 18 tahun, dan kecocokan domisili.',
-      details: [
-        { label: 'Nama Sesuai KTP', value: f.name },
-        { label: 'Sasana / Kota', value: f.gym },
-        { label: 'Telepon Terdaftar', value: f.phone || '-' },
-      ],
-    };
-  } else if (type === 'medis') {
-    const hasPhoto = Boolean(f.medicalCertUrl && (f.medicalCertUrl.startsWith('data:image') || f.medicalCertUrl.startsWith('http')));
-    previewDoc.value = {
-      title: 'Surat / Keterangan Sehat (Opsional)',
-      icon: '🩺',
-      fighter: f.name,
-      imageUrl: hasPhoto ? f.medicalCertUrl : '',
-      optionalMedia: true,
-      fileUrl: hasPhoto ? 'Foto surat terunggah' : 'Tidak dilampirkan (Opsional)',
-      summary: 'Pernyataan petarung dalam kondisi sehat jasmani, tidak sedang cedera berat, dan siap tanding secara sportif (opsional lampirkan foto surat dokter).',
-      details: [
-        { label: 'Petarung', value: f.name },
-        { label: 'Kelas & Berat', value: `${f.weightClass} (${f.weightKg} kg)` },
-        { label: 'Status', value: f.status },
-      ],
-    };
-  } else {
-    previewDoc.value = {
-      title: 'Video Rekaman Sparring (Opsional)',
-      icon: '🎬',
-      fighter: f.name,
-      fileUrl: f.sparringVideoUrl || 'https://youtube.com',
-      isExternal: true,
-      summary: 'Video latihan atau sparring singkat (opsional) untuk membantu penilaian level petarung.',
-      details: [
-        { label: 'Petarung', value: f.name },
-        { label: 'Rekor', value: f.record },
-        { label: 'Tautan Video', value: f.sparringVideoUrl || '-' },
-      ],
-    };
-  }
+  const hasPhoto = Boolean(f.idCardUrl && (f.idCardUrl.startsWith('data:image') || f.idCardUrl.startsWith('http')));
+  previewDoc.value = {
+    title: 'Kartu Tanda Penduduk (KTP)',
+    icon: '🪪',
+    fighter: f.name,
+    imageUrl: hasPhoto ? f.idCardUrl : '',
+    fileUrl: hasPhoto ? 'Foto KTP terunggah dari aplikasi mobile' : (f.idCardUrl || 'Belum diunggah'),
+    summary: 'Verifikasi identitas, usia minimal 18 tahun, dan kecocokan domisili.',
+    details: [
+      { label: 'Nama Sesuai KTP', value: f.name },
+      { label: 'Sasana / Kota', value: f.gym },
+      { label: 'Telepon Terdaftar', value: f.phone || '-' },
+    ],
+  };
 }
 
 const filterTabs = computed(() => [
@@ -314,31 +282,7 @@ async function confirmBan() {
                 <div class="doc-meta muted">Verifikasi usia >= 18 tahun &amp; domisili Indonesia</div>
               </div>
             </div>
-            <button type="button" class="doc-link doc-link--btn" @click="openDocumentPreview('ktp')">Pratinjau KTP ↗</button>
-          </div>
-
-          <!-- Medical Readiness Card -->
-          <div class="doc-card">
-            <div class="doc-card__info">
-              <div class="doc-icon">🩺</div>
-              <div>
-                <div class="doc-name">Pernyataan Kondisi Sehat</div>
-                <div class="doc-meta muted">Sehat jasmani, tidak cedera berat &amp; siap tanding (tanpa surat lab)</div>
-              </div>
-            </div>
-            <button type="button" class="doc-link doc-link--btn" @click="openDocumentPreview('medis')">Lihat Detail ↗</button>
-          </div>
-
-          <!-- Sparring Video Card -->
-          <div class="doc-card">
-            <div class="doc-card__info">
-              <div class="doc-icon">🎬</div>
-              <div>
-                <div class="doc-name">Video Sparring / Latihan (Opsional)</div>
-                <div class="doc-meta muted">Bukti teknik dasar atau latihan singkat jika tersedia</div>
-              </div>
-            </div>
-            <button type="button" class="doc-link doc-link--btn" @click="openDocumentPreview('video')">Buka Video ↗</button>
+            <button type="button" class="doc-link doc-link--btn" @click="openDocumentPreview()">Pratinjau KTP ↗</button>
           </div>
         </div>
 
