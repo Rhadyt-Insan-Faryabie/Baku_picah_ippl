@@ -15,6 +15,11 @@ const searchQuery = ref('');
 const selectedFighter = ref(fightersList.value[0]);
 const banReason = ref('');
 const showBanModal = ref(false);
+const showResetModal = ref(false);
+const newPassword = ref('');
+const resetMessage = ref('');
+const showDeleteModal = ref(false);
+const actionLoading = ref(false);
 const previewDoc = ref(null);
 
 function openDocumentPreview() {
@@ -51,6 +56,9 @@ async function loadRealFighters() {
         id: f.id,
         name: f.full_name || f.username,
         nickname: f.username,
+        username: f.username || '-',
+        email: f.email || '-',
+        lastResetPassword: '',
         gym: f.city ? `${f.city} Martial Arts` : 'Baku Picah Training Camp',
         weightClass: f.weight_class || 'Catchweight',
         weightKg: f.weight_kg || 70,
@@ -132,6 +140,49 @@ async function confirmBan() {
   }
   showBanModal.value = false;
   banReason.value = '';
+}
+
+function openResetPasswordModal() {
+  if (!selectedFighter.value) return;
+  newPassword.value = '';
+  resetMessage.value = '';
+  showResetModal.value = true;
+}
+
+async function confirmResetPassword() {
+  if (!selectedFighter.value || newPassword.value.trim().length < 6) return;
+  actionLoading.value = true;
+  resetMessage.value = '';
+  const target = selectedFighter.value;
+  const pwd = newPassword.value.trim();
+  try {
+    await api.post(`/fighters/${target.id}/reset-password`, { new_password: pwd });
+    target.lastResetPassword = pwd;
+    const idx = fightersList.value.findIndex((f) => f.id === target.id);
+    if (idx !== -1) fightersList.value[idx].lastResetPassword = pwd;
+    showResetModal.value = false;
+    newPassword.value = '';
+  } catch (err) {
+    resetMessage.value = err?.response?.data?.detail || 'Gagal mereset password.';
+  } finally {
+    actionLoading.value = false;
+  }
+}
+
+async function confirmDeleteFighter() {
+  if (!selectedFighter.value) return;
+  actionLoading.value = true;
+  const target = selectedFighter.value;
+  try {
+    await api.delete(`/fighters/${target.id}`);
+    fightersList.value = fightersList.value.filter((f) => f.id !== target.id);
+    selectedFighter.value = fightersList.value[0] || null;
+    showDeleteModal.value = false;
+  } catch (err) {
+    alert(err?.response?.data?.detail || 'Gagal menghapus akun petarung.');
+  } finally {
+    actionLoading.value = false;
+  }
 }
 </script>
 
@@ -267,6 +318,27 @@ async function confirmBan() {
           </div>
         </div>
 
+        <!-- Account & Password Info -->
+        <div class="doc-card" style="margin-top: 12px; flex-direction: column; align-items: stretch; gap: 8px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="stat-mini__label">AKUN &amp; PASSWORD</span>
+            <button type="button" class="doc-link doc-link--btn" @click="openResetPasswordModal">Reset Password ↗</button>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <span class="muted">Email</span>
+            <strong>{{ selectedFighter.email || '-' }}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <span class="muted">Username</span>
+            <strong>{{ selectedFighter.username || selectedFighter.nickname }}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <span class="muted">Password</span>
+            <strong v-if="selectedFighter.lastResetPassword" style="color: #4ade80;">{{ selectedFighter.lastResetPassword }}</strong>
+            <span v-else class="muted">Terenkripsi (bcrypt) — klik Reset</span>
+          </div>
+        </div>
+
         <hr class="divider" />
 
         <!-- Document Inspection Checklist -->
@@ -302,6 +374,15 @@ async function confirmBan() {
           >
             Ban Petarung
           </button>
+
+          <button
+            type="button"
+            class="btn btn--secondary btn--full"
+            style="margin-top: 8px; color: #f87171; border-color: rgba(248, 113, 113, 0.35);"
+            @click="showDeleteModal = true"
+          >
+            Hapus Akun User Permanen
+          </button>
         </div>
       </aside>
     </div>
@@ -320,6 +401,56 @@ async function confirmBan() {
         <div class="modal-actions">
           <button class="btn btn--secondary" @click="showBanModal = false">Batal</button>
           <button class="btn btn--danger" @click="confirmBan">Konfirmasi Ban Petarung</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reset Password Modal -->
+    <div v-if="showResetModal" class="modal-backdrop" @click="showResetModal = false">
+      <div class="modal-card" @click.stop>
+        <h2 class="modal-title">Reset Password Petarung</h2>
+        <p class="modal-desc muted">
+          Password lama tersimpan dalam bentuk hash bcrypt terenkripsi. Masukkan password baru untuk
+          <strong>{{ selectedFighter?.name }}</strong> (minimal 6 karakter).
+        </p>
+        <input
+          v-model="newPassword"
+          type="text"
+          placeholder="Contoh: baku1234"
+          class="fv__search-input"
+          style="width: 100%; margin-bottom: 10px;"
+        />
+        <p v-if="resetMessage" style="color: #f87171; font-size: 12px; margin-bottom: 8px;">{{ resetMessage }}</p>
+        <div class="modal-actions">
+          <button class="btn btn--secondary" @click="showResetModal = false">Batal</button>
+          <button
+            class="btn btn--primary"
+            :disabled="actionLoading || newPassword.trim().length < 6"
+            @click="confirmResetPassword"
+          >
+            {{ actionLoading ? 'Menyimpan...' : 'Simpan Password Baru' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Account Confirmation Modal -->
+    <div v-if="showDeleteModal" class="modal-backdrop" @click="showDeleteModal = false">
+      <div class="modal-card" @click.stop>
+        <h2 class="modal-title">Hapus Akun Permanen</h2>
+        <p class="modal-desc muted">
+          Yakin ingin menghapus akun <strong>{{ selectedFighter?.name }}</strong> ({{ selectedFighter?.email || selectedFighter?.nickname }})?
+          Semua data pertandingan, chat, laporan, dan swipe milik akun ini akan dihapus permanen.
+        </p>
+        <div class="modal-actions">
+          <button class="btn btn--secondary" @click="showDeleteModal = false">Batal</button>
+          <button
+            class="btn btn--danger"
+            :disabled="actionLoading"
+            @click="confirmDeleteFighter"
+          >
+            {{ actionLoading ? 'Menghapus...' : 'Ya, Hapus Permanen' }}
+          </button>
         </div>
       </div>
     </div>

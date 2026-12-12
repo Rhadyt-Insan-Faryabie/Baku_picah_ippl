@@ -1,12 +1,17 @@
 """Fighter profile routes."""
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
-from sqlalchemy import select
+from pydantic import BaseModel, Field
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, refresh_suspension_if_expired
 from app.core.database import get_db
+from app.core.security import hash_password
+from app.models.bout import Bout
 from app.models.fighter import Fighter
+from app.models.message import Message
+from app.models.report import Report
+from app.models.swipe import Swipe
 from app.schemas.fighter import FighterOut, FighterPublic, FighterUpdate
 
 router = APIRouter()
@@ -134,3 +139,57 @@ def unban_fighter(
     db.commit()
     db.refresh(fighter)
     return fighter
+
+
+class AdminResetPasswordRequest(BaseModel):
+    new_password: str = Field(min_length=6, max_length=128)
+
+
+@router.post("/{fighter_id}/reset-password")
+def admin_reset_password(
+    fighter_id: int,
+    payload: AdminResetPasswordRequest,
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Admin resets a fighter's password so they can log in with a new password."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Hanya admin yang dapat mereset password")
+    fighter = db.get(Fighter, fighter_id)
+    if not fighter:
+        raise HTTPException(status_code=404, detail="Petarung tidak ditemukan")
+    fighter.password_hash = hash_password(payload.new_password.strip())
+    db.commit()
+    return {
+        "message": f"Password {fighter.full_name or fighter.username} berhasil diperbarui",
+        "new_password": payload.new_password.strip(),
+    }
+
+
+@router.delete("/{fighter_id}", status_code=status.HTTP_200_OK)
+def admin_delete_fighter(
+    fighter_id: int,
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Admin permanently deletes a fighter account and related records."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Hanya admin yang dapat menghapus akun")
+    fighter = db.get(Fighter, fighter_id)
+    if not fighter:
+        raise HTTPException(status_code=404, detail="Petarung tidak ditemukan")
+    if fighter.role == "admin":
+        raise HTTPException(status_code=400, detail="Akun admin tidak dapat dihapus")
+
+    for s in db.scalars(select(Swipe).where(or_(Swipe.actor_id == fighter_id, Swipe.target_id == fighter_id))).all():
+        db.delete(s)
+    for m in db.scalars(select(Message).where(or_(Message.sender_id == fighter_id, Message.receiver_id == fighter_id))).all():
+        db.delete(m)
+    for r in db.scalars(select(Report).where(or_(Report.reporter_id == fighter_id, Report.target_id == fighter_id))).all():
+        db.delete(r)
+    for b in db.scalars(select(Bout).where(or_(Bout.challenger_id == fighter_id, Bout.opponent_id == fighter_id))).all():
+        db.delete(b)
+
+    db.delete(fighter)
+    db.commit()
+    return {"message": f"Akun {fighter.full_name or fighter.username} berhasil dihapus permanen"}
