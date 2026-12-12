@@ -44,4 +44,7 @@ dependencies {
 
     // Real scannable QR Code generation
     implementation 'com.google.zxing:core:3.5.3'
+
+    // On-device KTP OCR validation
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
 }

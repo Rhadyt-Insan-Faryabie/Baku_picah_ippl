@@ -205,13 +205,43 @@ public class ProfileSetupActivity extends AppCompatActivity {
                 new ActivityResultContracts.GetContent(),
                 (Uri uri) -> {
                     if (uri != null) {
-                        if (ivKtpPreview != null) {
-                            ivKtpPreview.setImageURI(uri);
-                            ivKtpPreview.setVisibility(View.VISIBLE);
+                        if (tvKtpStatus != null) {
+                            tvKtpStatus.setText("Memindai & memverifikasi KTP...");
+                            tvKtpStatus.setTextColor(ContextCompat.getColor(this, R.color.bp_login_muted));
                         }
-                        if (ivKtpDefault != null) ivKtpDefault.setVisibility(View.GONE);
-                        if (tvKtpStatus != null) tvKtpStatus.setText("Foto KTP siap diunggah (tersimpan privat untuk admin).");
-                        selectedKtpDataUrl = encodeUriAsDataUrl(uri);
+                        if (btnUploadKtp != null) btnUploadKtp.setEnabled(false);
+
+                        KtpOcrValidator.validate(this, uri, new KtpOcrValidator.Callback() {
+                            @Override
+                            public void onValid(String summary) {
+                                if (isFinishing()) return;
+                                if (btnUploadKtp != null) btnUploadKtp.setEnabled(true);
+                                if (ivKtpPreview != null) {
+                                    ivKtpPreview.setImageURI(uri);
+                                    ivKtpPreview.setVisibility(View.VISIBLE);
+                                }
+                                if (ivKtpDefault != null) ivKtpDefault.setVisibility(View.GONE);
+                                if (tvKtpStatus != null) {
+                                    tvKtpStatus.setText("✓ " + summary);
+                                    tvKtpStatus.setTextColor(android.graphics.Color.parseColor("#B8D8BC"));
+                                }
+                                selectedKtpDataUrl = encodeUriAsDataUrl(uri);
+                            }
+
+                            @Override
+                            public void onInvalid(String reason) {
+                                if (isFinishing()) return;
+                                if (btnUploadKtp != null) btnUploadKtp.setEnabled(true);
+                                selectedKtpDataUrl = null;
+                                if (ivKtpPreview != null) ivKtpPreview.setVisibility(View.GONE);
+                                if (ivKtpDefault != null) ivKtpDefault.setVisibility(View.VISIBLE);
+                                if (tvKtpStatus != null) {
+                                    tvKtpStatus.setText(reason);
+                                    tvKtpStatus.setTextColor(ContextCompat.getColor(ProfileSetupActivity.this, R.color.bp_login_accent));
+                                }
+                                Toast.makeText(ProfileSetupActivity.this, reason, Toast.LENGTH_LONG).show();
+                            }
+                        });
                     }
                 }
         );
