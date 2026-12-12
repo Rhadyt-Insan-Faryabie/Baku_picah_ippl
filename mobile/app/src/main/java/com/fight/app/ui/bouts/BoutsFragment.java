@@ -23,6 +23,7 @@ import com.fight.app.R;
 import com.fight.app.data.SessionManager;
 import com.fight.app.data.api.ApiCallback;
 import com.fight.app.data.api.BoutApi;
+import com.fight.app.data.api.ReportApi;
 import com.fight.app.data.model.BoutItem;
 import com.fight.app.data.model.Fighter;
 import com.fight.app.ui.bout.BoutTrackerActivity;
@@ -435,7 +436,8 @@ public class BoutsFragment extends Fragment {
             String oppName = other != null ? other.displayName() : "Lawan";
             MaterialTextView card = new MaterialTextView(requireContext());
             card.setText(String.format(Locale.getDefault(),
-                    "vs. %s\nStatus: %s · %s\nEscrow Rp50.000 · Auto-Refund",
+                    "BOUT #%d · vs. %s\nStatus: %s · %s\nEscrow Rp50.000 · Auto-Refund\n\nKetuk untuk Ajukan Sengketa / Laporkan Hasil ›",
+                    b.id,
                     oppName,
                     b.status != null ? b.status.toUpperCase(Locale.ROOT) : "SELESAI",
                     !TextUtils.isEmpty(b.location) ? b.location : "Lokasi Bebas"));
@@ -448,8 +450,42 @@ public class BoutsFragment extends Fragment {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = (int) (12 * getResources().getDisplayMetrics().density);
             card.setLayoutParams(lp);
+            card.setOnClickListener(v -> showDisputeDialog(b, other));
             containerCompleted.addView(card);
         }
+    }
+
+    private void showDisputeDialog(BoutItem b, Fighter other) {
+        if (getContext() == null) return;
+        final int targetId = other != null ? other.id : 0;
+        final String oppName = other != null ? other.displayName() : "Lawan";
+        final String[] options = {
+                "Hasil tidak sesuai (Saya yang menang)",
+                "Lawan curang / melanggar aturan",
+                "Kendala lain pada laga ini"
+        };
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Ajukan Sengketa · BOUT #" + b.id)
+                .setItems(options, (dialog, which) -> {
+                    String token = SessionManager.getToken(requireContext());
+                    if (TextUtils.isEmpty(token) || targetId <= 0) return;
+                    String reason = "Sengketa BOUT #" + b.id + " vs " + oppName + ": " + options[which];
+                    ReportApi.submitReport(token, targetId, reason, "Dilaporkan dari Riwayat Selesai", new ApiCallback<java.util.Map>() {
+                        @Override
+                        public void onSuccess(java.util.Map data) {
+                            if (!isAdded()) return;
+                            Toast.makeText(requireContext(), "Laporan sengketa terkirim ke Admin untuk diperiksa!", Toast.LENGTH_LONG).show();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (!isAdded()) return;
+                            Toast.makeText(requireContext(), "Gagal mengirim laporan: " + message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Tutup", null)
+                .show();
     }
 
     private void switchTab(boolean showUpcoming) {
