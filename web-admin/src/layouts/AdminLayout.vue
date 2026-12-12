@@ -74,9 +74,16 @@ const titles = {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow-x: hidden;
 }
 .layout__content {
   padding: 24px;
   flex: 1;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .layout__content {
+    padding: 14px;
+  }
 }
 </style>

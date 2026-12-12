@@ -270,7 +270,12 @@ function openDetail(item) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.escrow-view > * {
+  min-width: 0;
 }
 
 .escrow__title {

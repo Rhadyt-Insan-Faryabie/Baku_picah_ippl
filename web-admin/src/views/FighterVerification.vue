@@ -487,7 +487,8 @@ async function confirmBan() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
 .fv__title {
@@ -512,6 +513,7 @@ async function confirmBan() {
   padding: 9px 14px;
   font-size: 13px;
   width: 280px;
+  max-width: 100%;
   outline: none;
 }
 
@@ -921,6 +923,16 @@ async function confirmBan() {
 @media (max-width: 1100px) {
   .fv__split {
     grid-template-columns: 1fr;
+  }
+}
+
+.fv__split > * {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .fv__search-input {
+    width: 100%;
   }
 }
 </style>

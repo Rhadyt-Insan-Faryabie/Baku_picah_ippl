@@ -354,6 +354,10 @@ async function cancelBout() {
   align-items: start;
 }
 
+.bv__split > * {
+  min-width: 0;
+}
+
 .card {
   background: #181818;
   border: 1px solid #282828;

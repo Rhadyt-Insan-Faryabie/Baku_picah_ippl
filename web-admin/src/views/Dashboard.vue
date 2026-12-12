@@ -580,6 +580,10 @@ function openStatTarget(stat) {
   }
 }
 
+.dash__columns > * {
+  min-width: 0;
+}
+
 @media (max-width: 600px) {
   .dash__stats {
     grid-template-columns: 1fr;
