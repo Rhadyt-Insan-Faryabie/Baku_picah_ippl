@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue';
 import { escrows as seed } from '../services/mockData.js';
 import api from '../services/api.js';
 
+// State reaktif Vue: menyimpan daftar transaksi escrow dari API dan tab filter aktif
 const escrowsList = ref([]);
 const filter = ref('Semua');
 const selectedReceipt = ref(null);
@@ -19,6 +20,7 @@ function formatRupiah(num) {
   return 'Rp' + Number(num || 0).toLocaleString('id-ID');
 }
 
+// Computed Vue: otomatis menghitung total rupiah ditahan, dikembalikan, dan kasus no-show setiap escrowsList berubah
 const escrowStats = computed(() => {
   const locked = escrowsList.value.filter((e) => e.status === 'Deposit Ditahan');
   const refunded = escrowsList.value.filter((e) => e.status === 'Dikembalikan' || e.status === 'Dikembalikan 50% (No-Show)' || e.status === 'Kompensasi 150%');
@@ -36,6 +38,7 @@ const escrowStats = computed(() => {
   };
 });
 
+// Panggil API backend (/payment/escrow-ledger) untuk mengambil data transaksi escrow asli dari server Railway
 async function loadRealEscrows() {
   loading.value = true;
   try {
@@ -60,10 +63,12 @@ async function loadRealEscrows() {
   }
 }
 
+// Lifecycle hook: otomatis jalankan loadRealEscrows() begitu halaman Deposit & Escrow dibuka
 onMounted(() => {
   loadRealEscrows();
 });
 
+// Computed Vue: menyaring baris tabel secara instan sesuai tab filter yang dipilih tanpa reload halaman
 const filteredEscrows = computed(() => {
   if (filter.value === 'Semua') return escrowsList.value;
   return escrowsList.value.filter((e) => e.status === filter.value);
@@ -84,12 +89,13 @@ function openDetail(item) {
           Pembayaran deposit &amp; pengembalian dana Rp50.000 berjalan otomatis oleh sistem — admin hanya bertugas mengawasi
         </p>
       </div>
+      <!-- Tombol Refresh: panggil ulang API untuk memuat transaksi escrow terbaru -->
       <button class="btn btn--secondary" @click="loadRealEscrows()">
         ⚡ Refresh Ledger Otomatis
       </button>
     </div>
 
-    <!-- Escrow Summary Cards -->
+    <!-- Kartu Ringkasan Escrow: klik kartu untuk langsung memfilter tabel -->
     <div class="escrow__stats grid">
       <button
         type="button"
