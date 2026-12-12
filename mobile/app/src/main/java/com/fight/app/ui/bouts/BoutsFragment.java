@@ -70,6 +70,8 @@ public class BoutsFragment extends Fragment {
 
     private BoutItem activeBout;
     private int myUserId = 0;
+    private boolean showingUpcoming = true;
+    private boolean hasActiveBout = false;
     private final Handler boutPollHandler = new Handler(Looper.getMainLooper());
     private final Runnable boutPollRunnable = new Runnable() {
         @Override
@@ -233,8 +235,9 @@ public class BoutsFragment extends Fragment {
                 tabUpcoming.setText("Laga Aktif " + active.size());
                 tabCompleted.setText("Riwayat Selesai " + history.size());
 
-                if (!active.isEmpty()) {
-                    containerUpcoming.setVisibility(View.VISIBLE);
+                hasActiveBout = !active.isEmpty();
+                if (hasActiveBout) {
+                    containerUpcoming.setVisibility(showingUpcoming ? View.VISIBLE : View.GONE);
                     // Prioritaskan bout yang sudah APPROVED (siap tanding) atau butuh tindakan bayar
                     BoutItem chosen = active.get(0);
                     for (BoutItem b : active) {
@@ -257,6 +260,8 @@ public class BoutsFragment extends Fragment {
                     activeBout = null;
                     containerUpcoming.setVisibility(View.GONE);
                 }
+
+                renderCompletedHistory(history);
             }
 
             @Override
@@ -407,7 +412,48 @@ public class BoutsFragment extends Fragment {
         startActivity(intent);
     }
 
+    private void renderCompletedHistory(List<BoutItem> history) {
+        if (containerCompleted == null || getContext() == null) return;
+        containerCompleted.removeAllViews();
+        if (history == null || history.isEmpty()) {
+            MaterialTextView empty = new MaterialTextView(requireContext());
+            empty.setText("Belum ada riwayat pertandingan selesai.");
+            empty.setTextColor(ContextCompat.getColor(requireContext(), R.color.bp_login_muted));
+            empty.setGravity(android.view.Gravity.CENTER);
+            int pad = (int) (24 * getResources().getDisplayMetrics().density);
+            empty.setPadding(pad, pad, pad, pad);
+            empty.setBackgroundResource(R.drawable.bg_card);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = (int) (16 * getResources().getDisplayMetrics().density);
+            empty.setLayoutParams(lp);
+            containerCompleted.addView(empty);
+            return;
+        }
+        for (BoutItem b : history) {
+            Fighter other = getOtherFighter(b);
+            String oppName = other != null ? other.displayName() : "Lawan";
+            MaterialTextView card = new MaterialTextView(requireContext());
+            card.setText(String.format(Locale.getDefault(),
+                    "vs. %s\nStatus: %s · %s\nEscrow Rp50.000 · Auto-Refund",
+                    oppName,
+                    b.status != null ? b.status.toUpperCase(Locale.ROOT) : "SELESAI",
+                    !TextUtils.isEmpty(b.location) ? b.location : "Lokasi Bebas"));
+            card.setTextColor(ContextCompat.getColor(requireContext(), R.color.bp_white));
+            card.setTextSize(13f);
+            int pad = (int) (16 * getResources().getDisplayMetrics().density);
+            card.setPadding(pad, pad, pad, pad);
+            card.setBackgroundResource(R.drawable.bg_card);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = (int) (12 * getResources().getDisplayMetrics().density);
+            card.setLayoutParams(lp);
+            containerCompleted.addView(card);
+        }
+    }
+
     private void switchTab(boolean showUpcoming) {
+        showingUpcoming = showUpcoming;
         int activeText = ContextCompat.getColor(requireContext(), R.color.bp_white);
         int inactiveText = ContextCompat.getColor(requireContext(), R.color.bp_login_muted);
 
@@ -417,7 +463,7 @@ public class BoutsFragment extends Fragment {
         tabCompleted.setBackgroundResource(!showUpcoming ? R.drawable.bg_pill_blood : R.drawable.bg_card);
         tabCompleted.setTextColor(!showUpcoming ? activeText : inactiveText);
 
-        containerUpcoming.setVisibility(showUpcoming ? View.VISIBLE : View.GONE);
+        containerUpcoming.setVisibility(showUpcoming && hasActiveBout ? View.VISIBLE : View.GONE);
         containerCompleted.setVisibility(!showUpcoming ? View.VISIBLE : View.GONE);
     }
 

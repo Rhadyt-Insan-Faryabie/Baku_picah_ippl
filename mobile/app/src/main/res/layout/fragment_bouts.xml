@@ -490,72 +490,18 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <LinearLayout
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/tvEmptyCompleted"
+                    style="@style/TextAppearance.BP.Login.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="24dp"
                     android:background="@drawable/bg_card"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.textview.MaterialTextView
-                            style="@style/TextAppearance.BP.Login.Body"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="vs. Fajar Ramadhan"
-                            android:textSize="15sp"
-                            app:fontFamily="@font/inter_semibold" />
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bp_badge_verified"
-                            android:paddingStart="8dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="8dp"
-                            android:paddingBottom="4dp">
-
-                            <com.google.android.material.textview.MaterialTextView
-                                style="@style/TextAppearance.BP.Login.Label"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="WIN · UD"
-                                android:textColor="#B8D8BC"
-                                android:textSize="10sp"
-                                app:fontFamily="@font/inter_semibold" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <com.google.android.material.textview.MaterialTextView
-                        style="@style/TextAppearance.BP.Login.Small"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="12 Sep 2026 · Garuda Boxing · 3 × 2 menit"
-                        android:textSize="11sp" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginTop="12dp"
-                        android:layout_marginBottom="10dp"
-                        android:background="@color/bp_border" />
-
-                    <com.google.android.material.textview.MaterialTextView
-                        style="@style/TextAppearance.BP.Login.Small"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Jaminan Escrow: Rp50.000 · Dikembalikan otomatis"
-                        android:textColor="@color/bp_login_muted"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                    android:gravity="center"
+                    android:padding="24dp"
+                    android:text="Belum ada riwayat pertandingan selesai."
+                    android:textColor="@color/bp_login_muted"
+                    android:textSize="13sp" />
             </LinearLayout>
 
         </LinearLayout>
