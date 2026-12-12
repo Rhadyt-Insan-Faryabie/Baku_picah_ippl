@@ -28,6 +28,40 @@ function mapBoutToArbitration(b, reportsList = []) {
     else winnerLabel = 'Draw / No Contest';
   }
 
+  let labelA = 'STATUS LAGA:';
+  let textA = isDone ? `Hasil tercatat: ${winnerLabel}` : 'Menunggu hasil pertandingan';
+  let labelB = 'STATUS LAGA:';
+  let textB = isDone ? 'Belum ada laporan sengketa' : 'Menunggu hasil pertandingan';
+
+  if (isDone) {
+    const methodInfo = `${b.result_method || 'Decision'}, Ronde ${b.result_round || 3}`;
+    if (b.winner_id === b.challenger_id) {
+      labelA = 'PEMENANG TERCATAT:';
+      textA = `Menang (${methodInfo})`;
+    } else if (b.winner_id === b.opponent_id) {
+      labelB = 'PEMENANG TERCATAT:';
+      textB = `Menang (${methodInfo})`;
+    } else {
+      labelA = 'HASIL TERCATAT:';
+      textA = `Draw / No Contest (${methodInfo})`;
+      labelB = 'HASIL TERCATAT:';
+      textB = `Draw / No Contest (${methodInfo})`;
+    }
+  }
+
+  if (matchedReport) {
+    if (matchedReport.reporter_id === b.challenger_id) {
+      labelA = 'BANTAHAN / SENGKETA:';
+      textA = matchedReport.reason;
+    } else if (matchedReport.reporter_id === b.opponent_id) {
+      labelB = 'BANTAHAN / SENGKETA:';
+      textB = matchedReport.reason;
+    } else {
+      labelB = 'BANTAHAN / SENGKETA:';
+      textB = matchedReport.reason;
+    }
+  }
+
   return {
     id: `ARB-${String(b.id).padStart(4, '0')}`,
     rawBoutId: b.id,
@@ -41,12 +75,10 @@ function mapBoutToArbitration(b, reportsList = []) {
     date: new Date(b.updated_at || b.created_at).toLocaleDateString('id-ID'),
     status: matchedReport ? 'Pending Review' : (isDone ? 'Resolved' : 'Pending Review'),
     escrowAmount: totalEscrow,
-    claimed: isDone
-      ? `Hasil tercatat: ${winnerLabel} (${b.result_method || 'Decision'}, Ronde ${b.result_round || 3})`
-      : 'Menunggu hasil pertandingan atau laporan peserta',
-    counter: matchedReport
-      ? matchedReport.reason
-      : (b.result_notes || 'Belum ada laporan sengketa dari lawan'),
+    labelA,
+    claimed: textA,
+    labelB,
+    counter: textB,
     evidenceUrl: '#',
     decision: isDone
       ? `Hasil disahkan: ${winnerLabel}. ${b.escrow_refunded ? 'Escrow sudah auto-refund.' : ''}`
@@ -193,7 +225,7 @@ async function resolveNoContest() {
               </div>
             </div>
             <div class="claim-box">
-              <div class="claim-label">KLAIM HASIL:</div>
+              <div class="claim-label">{{ selectedDispute.labelA || 'STATUS LAGA:' }}</div>
               <div class="claim-text">{{ selectedDispute.claimed }}</div>
             </div>
             <button
@@ -214,7 +246,7 @@ async function resolveNoContest() {
               </div>
             </div>
             <div class="claim-box">
-              <div class="claim-label">BANTAHAN / SENGKETA:</div>
+              <div class="claim-label">{{ selectedDispute.labelB || 'STATUS LAGA:' }}</div>
               <div class="claim-text">{{ selectedDispute.counter }}</div>
             </div>
             <button
