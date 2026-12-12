@@ -28,7 +28,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fight.app.R;
 import com.fight.app.data.SessionManager;
 import com.fight.app.data.api.ApiCallback;
+import com.fight.app.data.api.BoutApi;
 import com.fight.app.data.api.MatchApi;
+import com.fight.app.data.model.BoutItem;
 import com.fight.app.data.model.Fighter;
 import com.fight.app.data.model.MatchItem;
 import com.fight.app.ui.chat.ChatActivity;
@@ -164,9 +166,23 @@ public class MatchesFragment extends Fragment {
                 @Override
                 public void onSuccess(com.fight.app.data.model.SwipeResult result) {
                     if (!isAdded()) return;
-                    btnViewChallenge.setEnabled(true);
-                    Toast.makeText(requireContext(), "Match! Sekarang kamu bisa chat dengan " + top.fighter.displayName(), Toast.LENGTH_SHORT).show();
-                    loadMatches(true);
+                    BoutApi.createBout(token, top.fighter.id, null, null, "Laga resmi Mutual Match Baku Picah", new ApiCallback<BoutItem>() {
+                        @Override
+                        public void onSuccess(BoutItem bout) {
+                            if (!isAdded()) return;
+                            btnViewChallenge.setEnabled(true);
+                            Toast.makeText(requireContext(), "Match & Laga dibuat! Cek tab Bouts atau Chat dengan " + top.fighter.displayName(), Toast.LENGTH_SHORT).show();
+                            loadMatches(true);
+                        }
+
+                        @Override
+                        public void onError(String err) {
+                            if (!isAdded()) return;
+                            btnViewChallenge.setEnabled(true);
+                            Toast.makeText(requireContext(), "Match! Sekarang kamu bisa chat dengan " + top.fighter.displayName(), Toast.LENGTH_SHORT).show();
+                            loadMatches(true);
+                        }
+                    });
                 }
 
                 @Override

@@ -31,7 +31,9 @@ import androidx.fragment.app.Fragment;
 import com.fight.app.R;
 import com.fight.app.data.SessionManager;
 import com.fight.app.data.api.ApiCallback;
+import com.fight.app.data.api.BoutApi;
 import com.fight.app.data.api.MatchApi;
+import com.fight.app.data.model.BoutItem;
 import com.fight.app.data.model.Fighter;
 import com.fight.app.data.model.OpponentCard;
 import com.fight.app.data.model.SwipeResult;
@@ -358,7 +360,17 @@ public class DiscoverFragment extends Fragment {
                 public void onSuccess(SwipeResult data) {
                     if (!isAdded()) return;
                     if (data != null && data.matched) {
-                        showMutualMatchDialog(current.fighter);
+                        BoutApi.createBout(token, current.fighter.id, null, null, "Laga resmi Mutual Match Baku Picah", new ApiCallback<BoutItem>() {
+                            @Override
+                            public void onSuccess(BoutItem bout) {
+                                if (isAdded()) showMutualMatchDialog(current.fighter);
+                            }
+
+                            @Override
+                            public void onError(String err) {
+                                if (isAdded()) showMutualMatchDialog(current.fighter);
+                            }
+                        });
                     } else {
                         Toast.makeText(requireContext(), "Kamu menantang " + name + ". Menunggu respons mereka.", Toast.LENGTH_SHORT).show();
                     }
