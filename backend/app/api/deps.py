@@ -46,10 +46,10 @@ def get_current_user(
 def require_active_fighter(
     current_user: Fighter = Depends(get_current_user),
 ) -> Fighter:
-    """Block suspended fighters from performing actions (read-only mode)."""
+    """Block suspended fighters from performing actions."""
     if current_user.role != "admin" and getattr(current_user, "verification_status", "Active") == "Suspended":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Akun sedang disuspend sementara (Mode Baca Saja): {current_user.rejection_reason or 'Melanggar aturan'}",
+            detail=f"Akun sedang disuspend sementara: {current_user.rejection_reason or 'Melanggar aturan'}",
         )
     return current_user

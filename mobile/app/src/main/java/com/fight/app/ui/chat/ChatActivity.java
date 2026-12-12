@@ -169,7 +169,7 @@ public class ChatActivity extends AppCompatActivity {
                     MaterialTextView tvAgreementStatus = findViewById(R.id.tvAgreementStatus);
                     if (tvAgreementStatus != null) {
                         tvAgreementStatus.setText(data.partner_paid
-                                ? "Mode Baca Saja — Lawan sudah deposit, bayar depositmu untuk membalas"
+                                ? "Lawan sudah deposit, bayar depositmu untuk membalas"
                                 : "Chat terkunci — Ajukan laga & bayar deposit untuk mulai chat");
                     }
                 } else {
@@ -209,9 +209,9 @@ public class ChatActivity extends AppCompatActivity {
                     btnProposeMatch.setVisibility(View.VISIBLE);
                     btnProposeMatch.setEnabled(false);
                     btnProposeMatch.setAlpha(0.6f);
-                    btnProposeMatch.setText("Akun Disuspend (Mode Baca Saja)");
+                    btnProposeMatch.setText("Akun Disuspend");
                     if (tvAgreementStatus != null) {
-                        tvAgreementStatus.setText("Akunmu sedang disuspend — mode baca saja, tidak dapat mengajukan rematch atau membayar deposit.");
+                        tvAgreementStatus.setText("Akunmu sedang disuspend — tidak dapat mengajukan rematch atau membayar deposit.");
                     }
                     return;
                 }

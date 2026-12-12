@@ -126,7 +126,7 @@ def get_chat_status(
             "user_paid": False,
             "partner_paid": False,
             "bout_id": None,
-            "reason": "Akun sedang disuspend (Mode Baca Saja) — tidak dapat mengirim pesan.",
+            "reason": "Akun sedang disuspend — tidak dapat mengirim pesan.",
         }
     return _get_chat_deposit_permission(db, current_user.id, partner_id)
 

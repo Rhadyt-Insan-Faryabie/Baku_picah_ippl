@@ -376,7 +376,7 @@ public class BoutsFragment extends Fragment {
                 btnPayDeposit.setVisibility(View.VISIBLE);
                 btnPayDeposit.setEnabled(false);
                 btnPayDeposit.setAlpha(0.6f);
-                btnPayDeposit.setText("Akun Disuspend (Mode Baca Saja)");
+                btnPayDeposit.setText("Akun Disuspend");
             } else if (needsOpponentAccept(b)) {
                 btnPayDeposit.setVisibility(View.VISIBLE);
                 btnPayDeposit.setEnabled(true);

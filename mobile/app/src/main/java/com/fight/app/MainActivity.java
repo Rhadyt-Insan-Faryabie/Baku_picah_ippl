@@ -63,7 +63,7 @@ public class MainActivity extends AppCompatActivity {
                 if (suspended) {
                     android.widget.Toast.makeText(
                             MainActivity.this,
-                            "Akun sedang disuspend (Mode Baca Saja). Kamu hanya bisa melihat-lihat.",
+                            "Akun sedang disuspend. Kamu hanya bisa melihat-lihat.",
                             android.widget.Toast.LENGTH_LONG
                     ).show();
                 }
