@@ -107,7 +107,7 @@ def apply_sanction(
     if payload.action in ("suspend", "ban"):
         target_fighter = db.get(Fighter, report.target_id)
         if target_fighter is not None:
-            target_fighter.verification_status = "Banned"
+            target_fighter.verification_status = "Suspended" if payload.action == "suspend" else "Banned"
             target_fighter.rejection_reason = (
                 payload.note
                 or (
