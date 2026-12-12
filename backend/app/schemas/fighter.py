@@ -122,3 +122,13 @@ class VerifyEmailOtpRequest(BaseModel):
 
 class ResendOtpRequest(BaseModel):
     email: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class ResetPasswordOtpRequest(BaseModel):
+    email: str
+    otp_code: str = Field(min_length=4, max_length=10)
+    new_password: str = Field(min_length=6, max_length=128)

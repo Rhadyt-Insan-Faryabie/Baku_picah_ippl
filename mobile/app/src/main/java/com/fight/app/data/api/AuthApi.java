@@ -44,6 +44,24 @@ public final class AuthApi {
         ApiClient.post("/auth/resend-otp", body, null, RegisterOtpResponse.class, callback);
     }
 
+    public static void forgotPassword(String email, ApiCallback<RegisterOtpResponse> callback) {
+        java.util.Map<String, Object> body = new java.util.HashMap<>();
+        body.put("email", email);
+        ApiClient.post("/auth/forgot-password", body, null, RegisterOtpResponse.class, callback);
+    }
+
+    public static void resetPasswordWithOtp(
+            String email,
+            String otpCode,
+            String newPassword,
+            ApiCallback<RegisterOtpResponse> callback) {
+        java.util.Map<String, Object> body = new java.util.HashMap<>();
+        body.put("email", email);
+        body.put("otp_code", otpCode);
+        body.put("new_password", newPassword);
+        ApiClient.post("/auth/reset-password", body, null, RegisterOtpResponse.class, callback);
+    }
+
     public static void me(String token, ApiCallback<Fighter> callback) {
         ApiClient.get("/fighters/me", token, Fighter.class, callback);
     }

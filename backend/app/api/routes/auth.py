@@ -19,9 +19,11 @@ from app.schemas.fighter import (
     FighterCreate,
     FighterLogin,
     FighterOut,
+    ForgotPasswordRequest,
     GoogleAuthRequest,
     RegisterPendingOut,
     ResendOtpRequest,
+    ResetPasswordOtpRequest,
     Token,
     VerifyEmailOtpRequest,
 )
@@ -158,6 +160,58 @@ def resend_email_otp(payload: ResendOtpRequest, db: Session = Depends(get_db)):
         email_sent=sent,
         dev_otp=None if sent else otp,
     )
+
+
+@router.post("/forgot-password", response_model=RegisterPendingOut)
+def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    """Send 6-digit password reset OTP to the fighter's registered email via Brevo."""
+    normalized_email = payload.email.strip().lower()
+    fighter = db.scalar(select(Fighter).where(func.lower(Fighter.email) == normalized_email))
+    if fighter is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Email tidak terdaftar")
+
+    otp = _issue_email_otp(fighter)
+    db.commit()
+
+    sent, _ = send_otp_email(normalized_email, fighter.full_name or fighter.username, otp)
+    return RegisterPendingOut(
+        message=(
+            f"Kode OTP reset password telah dikirim ke {normalized_email}"
+            if sent
+            else f"Kode OTP reset password dibuat untuk {normalized_email} (Brevo belum dikonfigurasi)"
+        ),
+        email=normalized_email,
+        requires_verification=True,
+        email_sent=sent,
+        dev_otp=None if sent else otp,
+    )
+
+
+@router.post("/reset-password")
+def reset_password_with_otp(payload: ResetPasswordOtpRequest, db: Session = Depends(get_db)):
+    """Verify 6-digit OTP and update fighter password."""
+    normalized_email = payload.email.strip().lower()
+    code = payload.otp_code.strip()
+
+    fighter = db.scalar(select(Fighter).where(func.lower(Fighter.email) == normalized_email))
+    if fighter is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Akun tidak ditemukan")
+
+    if not fighter.email_otp_code or fighter.email_otp_code != code:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Kode OTP salah")
+
+    if fighter.email_otp_expires_at is None or datetime.utcnow() > fighter.email_otp_expires_at:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Kode OTP sudah kedaluwarsa. Silakan minta kode baru.",
+        )
+
+    fighter.password_hash = hash_password(payload.new_password.strip())
+    fighter.email_verified = True
+    fighter.email_otp_code = None
+    fighter.email_otp_expires_at = None
+    db.commit()
+    return {"message": "Password berhasil diubah. Silakan login dengan password baru."}
 
 
 def _unique_username_from_email(db: Session, email: str) -> str:
