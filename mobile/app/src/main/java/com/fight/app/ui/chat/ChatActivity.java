@@ -23,8 +23,11 @@ import androidx.core.content.ContextCompat;
 import com.fight.app.R;
 import com.fight.app.data.SessionManager;
 import com.fight.app.data.api.ApiCallback;
+import com.fight.app.data.api.BoutApi;
 import com.fight.app.data.api.ChatApi;
+import com.fight.app.data.model.BoutItem;
 import com.fight.app.data.model.ChatMessage;
+import com.fight.app.ui.bout.DepositCheckoutActivity;
 import com.fight.app.ui.bout.ProposeBoutBottomSheet;
 import com.fight.app.ui.detail.FighterDetailActivity;
 import com.google.android.material.button.MaterialButton;
@@ -178,6 +181,65 @@ public class ChatActivity extends AppCompatActivity {
             @Override
             public void onError(String message) {
                 // Keep default UI state if offline
+            }
+        });
+
+        BoutApi.listBouts(token, null, new ApiCallback<List<BoutItem>>() {
+            @Override
+            public void onSuccess(List<BoutItem> bouts) {
+                if (isFinishing() || bouts == null) return;
+                BoutItem activeBout = null;
+                boolean hasCompleted = false;
+                for (BoutItem b : bouts) {
+                    boolean involvesPair = (b.challengerId == myId && b.opponentId == opponentId)
+                            || (b.challengerId == opponentId && b.opponentId == myId);
+                    if (!involvesPair) continue;
+                    String st = b.status != null ? b.status.toLowerCase(Locale.ROOT) : "";
+                    if ("completed".equals(st)) {
+                        hasCompleted = true;
+                    } else if (!"cancelled".equals(st) && !"rejected".equals(st)) {
+                        activeBout = b;
+                        break;
+                    }
+                }
+                MaterialTextView tvAgreementStatus = findViewById(R.id.tvAgreementStatus);
+                if (activeBout != null) {
+                    boolean myPaid = (activeBout.opponentId == myId)
+                            ? activeBout.opponentDepositPaid : activeBout.challengerDepositPaid;
+                    if (myPaid) {
+                        btnProposeMatch.setVisibility(View.GONE);
+                        if (tvAgreementStatus != null) {
+                            tvAgreementStatus.setText("Laga aktif terdaftar · Depositmu sudah lunas");
+                        }
+                    } else {
+                        final int activeBoutId = activeBout.id;
+                        btnProposeMatch.setVisibility(View.VISIBLE);
+                        btnProposeMatch.setText("Bayar Deposit Laga Aktif");
+                        btnProposeMatch.setOnClickListener(v -> {
+                            Intent intent = new Intent(ChatActivity.this, DepositCheckoutActivity.class);
+                            intent.putExtra("bout_id", activeBoutId);
+                            startActivity(intent);
+                        });
+                    }
+                } else {
+                    btnProposeMatch.setVisibility(View.VISIBLE);
+                    btnProposeMatch.setOnClickListener(v ->
+                            ProposeBoutBottomSheet.newInstance(opponentId, opponentName)
+                                    .show(getSupportFragmentManager(), "propose_bout"));
+                    if (hasCompleted) {
+                        btnProposeMatch.setText("Ajukan Rematch (Tanding Ulang)");
+                        if (tvAgreementStatus != null) {
+                            tvAgreementStatus.setText("Laga sebelumnya selesai · Siap Rematch");
+                        }
+                    } else {
+                        btnProposeMatch.setText("Propose Match / Jadwalkan bout");
+                    }
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // Keep default button state
             }
         });
     }
