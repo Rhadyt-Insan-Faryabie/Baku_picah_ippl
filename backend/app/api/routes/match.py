@@ -23,11 +23,13 @@ def _recommendations_for(
     limit: int,
     same_weight_class_only: bool,
     city: str | None = None,
+    same_city_only: bool = True,
+    mma_only: bool = False,
 ) -> list[OpponentCard]:
     """Score every eligible opponent and return the best `limit` of them (FR-005)."""
     already_swiped = select(Swipe.target_id).where(Swipe.actor_id == current_user.id)
 
-    effective_city = (city or current_user.city or "").strip()
+    effective_city = (city or (current_user.city if same_city_only else "") or "").strip()
 
     stmt = select(Fighter).where(
         Fighter.id != current_user.id,
@@ -55,6 +57,10 @@ def _recommendations_for(
     for candidate in candidates:
         if same_weight_class_only and current_user.weight_class != candidate.weight_class:
             continue
+        if mma_only:
+            arts = [str(a).strip().lower() for a in (candidate.martial_arts or [])]
+            if "mma" not in arts:
+                continue
         scored.append((score_match(current_user, candidate), candidate))
 
     scored.sort(key=lambda pair: pair[0], reverse=True)
@@ -90,12 +96,6 @@ def _record_swipe(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Petarung ini sedang dibanned atau disuspend",
         )
-    if action == LIKE and current_user.city and target.city:
-        if current_user.city.strip().lower() != target.city.strip().lower():
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Tidak bisa match beda kota (kamu: {current_user.city}, lawan: {target.city})",
-            )
 
     swipe = db.scalar(
         select(Swipe).where(
@@ -126,6 +126,8 @@ def _record_swipe(
 def recommendations(
     limit: int = Query(default=20, ge=1, le=100),
     same_weight_class_only: bool = False,
+    same_city_only: bool = True,
+    mma_only: bool = False,
     city: str | None = Query(default=None, description="Filter berdasarkan kota/lokasi"),
     current_user: Fighter = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -137,6 +139,8 @@ def recommendations(
         limit=limit,
         same_weight_class_only=same_weight_class_only,
         city=city,
+        same_city_only=same_city_only,
+        mma_only=mma_only,
     )
 
 

@@ -86,6 +86,8 @@ public class DiscoverFragment extends Fragment {
     private final List<OpponentCard> queue = new ArrayList<>();
     private boolean isLoading = false;
     private boolean sameWeightClassOnly = false;
+    private boolean sameCityOnly = true;
+    private boolean mmaOnly = false;
     private String selectedCity = "";
 
     @Nullable
@@ -144,6 +146,16 @@ public class DiscoverFragment extends Fragment {
 
         chipFilterSameClass.setOnCheckedChangeListener((buttonView, isChecked) -> {
             sameWeightClassOnly = isChecked;
+            loadRecommendations();
+        });
+
+        chipFilterMMA.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            mmaOnly = isChecked;
+            loadRecommendations();
+        });
+
+        chipFilterLevel.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            sameCityOnly = isChecked;
             loadRecommendations();
         });
 
@@ -221,7 +233,7 @@ public class DiscoverFragment extends Fragment {
         }
 
         setLoadingState(true);
-        MatchApi.getRecommendations(token, sameWeightClassOnly, selectedCity, 20, new ApiCallback<List<OpponentCard>>() {
+        MatchApi.getRecommendations(token, sameWeightClassOnly, sameCityOnly, mmaOnly, selectedCity, 20, new ApiCallback<List<OpponentCard>>() {
             @Override
             public void onSuccess(List<OpponentCard> data) {
                 if (!isAdded()) return;

@@ -85,7 +85,7 @@
             android:paddingStart="20dp"
             android:paddingTop="4dp"
             android:paddingEnd="20dp"
-            android:paddingBottom="24dp">
+            android:paddingBottom="60dp">
 
             <!-- Filter Choices (Figma 3:369) -->
             <HorizontalScrollView
@@ -103,6 +103,7 @@
                         style="@style/Widget.BP.Chip.Discipline"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:checkable="true"
                         android:checked="false"
                         android:text="Sama Kelas Saja" />
 
@@ -112,7 +113,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:checked="true"
+                        android:checkable="true"
+                        android:checked="false"
                         android:text="Aturan MMA" />
 
                     <com.google.android.material.chip.Chip
@@ -121,8 +123,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:checked="false"
-                        android:text="Amatir &amp; Pro" />
+                        android:checkable="true"
+                        android:checked="true"
+                        android:text="Satu Kota Saja" />
                 </LinearLayout>
             </HorizontalScrollView>
 

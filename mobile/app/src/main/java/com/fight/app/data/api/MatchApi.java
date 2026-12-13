@@ -48,7 +48,22 @@ public final class MatchApi {
             int limit,
             ApiCallback<List<OpponentCard>> callback
     ) {
-        String path = "/match/recommendations?limit=" + limit + "&same_weight_class_only=" + sameWeightClassOnly;
+        getRecommendations(token, sameWeightClassOnly, true, false, city, limit, callback);
+    }
+
+    public static void getRecommendations(
+            String token,
+            boolean sameWeightClassOnly,
+            boolean sameCityOnly,
+            boolean mmaOnly,
+            String city,
+            int limit,
+            ApiCallback<List<OpponentCard>> callback
+    ) {
+        String path = "/match/recommendations?limit=" + limit
+                + "&same_weight_class_only=" + sameWeightClassOnly
+                + "&same_city_only=" + sameCityOnly
+                + "&mma_only=" + mmaOnly;
         if (city != null && !city.trim().isEmpty()) {
             path += "&city=" + android.net.Uri.encode(city.trim());
         }
