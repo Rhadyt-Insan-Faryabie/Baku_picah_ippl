@@ -95,6 +95,43 @@ public class LeaderboardActivity extends AppCompatActivity {
             @Override
             public void onSuccess(List<Fighter> data) {
                 if (isFinishing()) return;
+                renderFighters(data);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing()) return;
+                // Fallback to /fighters/list and sort locally if /fighters/leaderboard is not deployed yet
+                java.lang.reflect.Type listType = new com.google.gson.reflect.TypeToken<List<Fighter>>() {}.getType();
+                com.fight.app.data.api.ApiClient.get("/fighters/list", token, listType, new ApiCallback<List<Fighter>>() {
+                    @Override
+                    public void onSuccess(List<Fighter> data) {
+                        if (isFinishing()) return;
+                        if (data != null) {
+                            java.util.Collections.sort(data, (a, b) -> {
+                                if (b.wins != a.wins) return Integer.compare(b.wins, a.wins);
+                                if (b.draws != a.draws) return Integer.compare(b.draws, a.draws);
+                                return Integer.compare(a.losses, b.losses);
+                            });
+                        }
+                        renderFighters(data);
+                    }
+
+                    @Override
+                    public void onError(String err) {
+                        if (isFinishing()) return;
+                        listContainer.removeAllViews();
+                        MaterialTextView tvErr = new MaterialTextView(LeaderboardActivity.this);
+                        tvErr.setText("Gagal memuat leaderboard: " + (err != null ? err : message));
+                        tvErr.setTextColor(ContextCompat.getColor(LeaderboardActivity.this, R.color.bp_login_muted));
+                        listContainer.addView(tvErr);
+                    }
+                });
+            }
+        });
+    }
+
+    private void renderFighters(List<Fighter> data) {
                 listContainer.removeAllViews();
                 if (data == null || data.isEmpty()) {
                     MaterialTextView empty = new MaterialTextView(LeaderboardActivity.this);
@@ -161,13 +198,5 @@ public class LeaderboardActivity extends AppCompatActivity {
 
                     listContainer.addView(card);
                 }
-            }
-
-            @Override
-            public void onError(String message) {
-                if (isFinishing()) return;
-                Toast.makeText(LeaderboardActivity.this, message != null ? message : "Gagal memuat leaderboard", Toast.LENGTH_SHORT).show();
-            }
-        });
     }
 }
