@@ -55,7 +55,6 @@ public class ChatActivity extends AppCompatActivity {
     private LinearLayout messageList;
     private MaterialButton btnProposeMatch;
 
-    private AppCompatImageButton btnAddMedia;
     private TextInputEditText etMessage;
     private FrameLayout btnSend;
 
@@ -114,7 +113,6 @@ public class ChatActivity extends AppCompatActivity {
         messageList = findViewById(R.id.messageList);
         btnProposeMatch = findViewById(R.id.btnProposeMatch);
 
-        btnAddMedia = findViewById(R.id.btnAddMedia);
         etMessage = findViewById(R.id.etMessage);
         btnSend = findViewById(R.id.btnSend);
     }
@@ -147,9 +145,6 @@ public class ChatActivity extends AppCompatActivity {
             sheet.setOnProposedListener(this::loadChatPermission);
             sheet.show(getSupportFragmentManager(), "propose_bout");
         });
-
-        btnAddMedia.setOnClickListener(v ->
-                Toast.makeText(this, "Lampirkan foto sasana atau rekaman latihan", Toast.LENGTH_SHORT).show());
 
         btnSend.setOnClickListener(v -> sendMessage());
     }

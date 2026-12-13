@@ -311,16 +311,6 @@
         android:paddingEnd="14dp"
         android:paddingBottom="10dp">
 
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/btnAddMedia"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Unggah Foto"
-            android:padding="9dp"
-            android:scaleType="fitCenter"
-            app:srcCompat="@drawable/bp_ic_camera" />
-
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etMessage"
             android:layout_width="0dp"
