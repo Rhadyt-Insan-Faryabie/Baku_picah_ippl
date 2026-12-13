@@ -2,8 +2,12 @@ package com.fight.app.ui.matches;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -83,6 +87,25 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
         void bind(MatchItem item, OnConversationClickListener listener) {
             String name = (item.fighter != null) ? item.fighter.displayName() : "Petarung";
             tvName.setText(name);
+
+            boolean setPhoto = false;
+            if (item.fighter != null && !TextUtils.isEmpty(item.fighter.profilePhotoUrl)) {
+                try {
+                    String b64 = item.fighter.profilePhotoUrl;
+                    int idx = b64.indexOf(',');
+                    if (idx >= 0) b64 = b64.substring(idx + 1);
+                    byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                    Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    if (bmp != null) {
+                        ivAvatar.setImageBitmap(bmp);
+                        setPhoto = true;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            if (!setPhoto) {
+                ivAvatar.setImageResource(R.drawable.bp_welcome_training);
+            }
 
             tvTime.setText(item.lastMessageTime != null ? item.lastMessageTime : "Baru saja");
             tvMessage.setText(item.lastMessage != null ? item.lastMessage : "Siap sparring di ring?");
