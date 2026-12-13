@@ -142,7 +142,10 @@ public class ChatActivity extends AppCompatActivity {
 
         btnProposeMatch.setOnClickListener(v -> {
             ProposeBoutBottomSheet sheet = ProposeBoutBottomSheet.newInstance(opponentId, opponentName);
-            sheet.setOnProposedListener(this::loadChatPermission);
+            sheet.setOnProposedListener(() -> {
+                loadChatPermission();
+                loadMessages();
+            });
             sheet.show(getSupportFragmentManager(), "propose_bout");
         });
 
@@ -261,7 +264,10 @@ public class ChatActivity extends AppCompatActivity {
                     btnProposeMatch.setAlpha(1.0f);
                     btnProposeMatch.setOnClickListener(v -> {
                         ProposeBoutBottomSheet sheet = ProposeBoutBottomSheet.newInstance(opponentId, opponentName);
-                        sheet.setOnProposedListener(ChatActivity.this::loadChatPermission);
+                        sheet.setOnProposedListener(() -> {
+                            loadChatPermission();
+                            loadMessages();
+                        });
                         sheet.show(getSupportFragmentManager(), "propose_bout");
                     });
                     if (hasCompleted) {

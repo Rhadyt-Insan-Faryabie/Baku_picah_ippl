@@ -1,6 +1,7 @@
 package com.fight.app;
 
 import android.content.Intent;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.text.TextUtils;
 
@@ -26,11 +27,14 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 public class MainActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNav;
+    private MediaPlayer lobbyPlayer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        initLobbyMusic();
 
         bottomNav = findViewById(R.id.bottomNav);
         bottomNav.setOnItemSelectedListener(item -> {
@@ -43,6 +47,51 @@ public class MainActivity extends AppCompatActivity {
         }
 
         verifyProfileComplete();
+    }
+
+    private void initLobbyMusic() {
+        try {
+            lobbyPlayer = MediaPlayer.create(this, R.raw.lobby_bgm);
+            if (lobbyPlayer != null) {
+                lobbyPlayer.setLooping(true);
+                lobbyPlayer.setVolume(0.30f, 0.30f);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (lobbyPlayer != null && !lobbyPlayer.isPlaying()) {
+            try {
+                lobbyPlayer.start();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (lobbyPlayer != null && lobbyPlayer.isPlaying()) {
+            try {
+                lobbyPlayer.pause();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (lobbyPlayer != null) {
+            try {
+                lobbyPlayer.release();
+            } catch (Exception ignored) {
+            }
+            lobbyPlayer = null;
+        }
     }
 
     private void verifyProfileComplete() {

@@ -49,6 +49,8 @@ public class BoutsFragment extends Fragment {
 
     private LinearLayout containerUpcoming;
     private LinearLayout containerCompleted;
+    private android.widget.HorizontalScrollView scrollActiveBoutSelector;
+    private LinearLayout containerActiveBoutChips;
 
     private MaterialTextView tvBoutEyebrow;
     private MaterialTextView tvBoutStatusBadge;
@@ -70,6 +72,7 @@ public class BoutsFragment extends Fragment {
     private MaterialButton btnSubmitResult;
 
     private BoutItem activeBout;
+    private final List<BoutItem> activeBouts = new ArrayList<>();
     private int myUserId = 0;
     private boolean showingUpcoming = true;
     private boolean hasActiveBout = false;
@@ -125,6 +128,8 @@ public class BoutsFragment extends Fragment {
 
         containerUpcoming = view.findViewById(R.id.containerUpcoming);
         containerCompleted = view.findViewById(R.id.containerCompleted);
+        scrollActiveBoutSelector = view.findViewById(R.id.scrollActiveBoutSelector);
+        containerActiveBoutChips = view.findViewById(R.id.containerActiveBoutChips);
 
         tvBoutEyebrow = view.findViewById(R.id.tvBoutEyebrow);
         tvBoutStatusBadge = view.findViewById(R.id.tvBoutStatusBadge);
@@ -237,28 +242,42 @@ public class BoutsFragment extends Fragment {
                 tabCompleted.setText("Riwayat Selesai " + history.size());
 
                 hasActiveBout = !active.isEmpty();
+                activeBouts.clear();
+                activeBouts.addAll(active);
                 if (hasActiveBout) {
                     containerUpcoming.setVisibility(showingUpcoming ? View.VISIBLE : View.GONE);
-                    // Prioritaskan bout yang sudah APPROVED (siap tanding) atau butuh tindakan bayar
-                    BoutItem chosen = active.get(0);
-                    for (BoutItem b : active) {
-                        if ("approved".equalsIgnoreCase(b.status) || "confirmed".equalsIgnoreCase(b.status)) {
-                            chosen = b;
-                            break;
-                        }
-                    }
-                    if (!"approved".equalsIgnoreCase(chosen.status)) {
+                    BoutItem chosen = null;
+                    if (activeBout != null) {
                         for (BoutItem b : active) {
-                            if ("accepted".equalsIgnoreCase(b.status) && !hasCurrentUserPaid(b)) {
+                            if (b.id == activeBout.id) {
                                 chosen = b;
                                 break;
                             }
                         }
                     }
+                    if (chosen == null) {
+                        chosen = active.get(0);
+                        for (BoutItem b : active) {
+                            if ("approved".equalsIgnoreCase(b.status) || "confirmed".equalsIgnoreCase(b.status)) {
+                                chosen = b;
+                                break;
+                            }
+                        }
+                        if (!"approved".equalsIgnoreCase(chosen.status)) {
+                            for (BoutItem b : active) {
+                                if ("accepted".equalsIgnoreCase(b.status) && !hasCurrentUserPaid(b)) {
+                                    chosen = b;
+                                    break;
+                                }
+                            }
+                        }
+                    }
                     activeBout = chosen;
+                    renderActiveBoutSelector(active);
                     bindBoutToUi(chosen);
                 } else {
                     activeBout = null;
+                    renderActiveBoutSelector(active);
                     containerUpcoming.setVisibility(View.GONE);
                 }
 
@@ -270,6 +289,38 @@ public class BoutsFragment extends Fragment {
                 // Pertahankan state UI terakhir jika offline
             }
         });
+    }
+
+    private void renderActiveBoutSelector(List<BoutItem> active) {
+        if (scrollActiveBoutSelector == null || containerActiveBoutChips == null || getContext() == null) return;
+        containerActiveBoutChips.removeAllViews();
+        if (active == null || active.size() <= 1) {
+            scrollActiveBoutSelector.setVisibility(View.GONE);
+            return;
+        }
+        scrollActiveBoutSelector.setVisibility(View.VISIBLE);
+        float d = getResources().getDisplayMetrics().density;
+        for (BoutItem b : active) {
+            Fighter other = getOtherFighter(b);
+            String oppName = other != null ? other.displayName() : "Lawan";
+            MaterialTextView chip = new MaterialTextView(requireContext());
+            chip.setText("BOUT #" + b.id + " · vs " + oppName);
+            chip.setTextSize(12f);
+            boolean selected = activeBout != null && activeBout.id == b.id;
+            chip.setBackgroundResource(selected ? R.drawable.bg_pill_blood : R.drawable.bg_card);
+            chip.setTextColor(ContextCompat.getColor(requireContext(), selected ? R.color.bp_white : R.color.bp_login_muted));
+            chip.setPadding((int) (14 * d), (int) (8 * d), (int) (14 * d), (int) (8 * d));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd((int) (8 * d));
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                activeBout = b;
+                renderActiveBoutSelector(activeBouts);
+                bindBoutToUi(b);
+            });
+            containerActiveBoutChips.addView(chip);
+        }
     }
 
     private Fighter getOtherFighter(BoutItem b) {

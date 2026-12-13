@@ -120,6 +120,22 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <!-- Multi-Bout Selector when user has >1 active bout -->
+                <HorizontalScrollView
+                    android:id="@+id/scrollActiveBoutSelector"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:scrollbars="none"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/containerActiveBoutChips"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
                 <!-- Main Bout Card -->
                 <LinearLayout
                     android:layout_width="match_parent"

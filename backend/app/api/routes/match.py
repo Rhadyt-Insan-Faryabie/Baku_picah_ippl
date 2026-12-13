@@ -4,7 +4,7 @@ Implements opponent discovery with rule-based compatibility scoring plus
 like/pass swipes. Two reciprocal likes form a match.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_active_fighter
@@ -27,26 +27,28 @@ def _recommendations_for(
     """Score every eligible opponent and return the best `limit` of them (FR-005)."""
     already_swiped = select(Swipe.target_id).where(Swipe.actor_id == current_user.id)
 
+    effective_city = (city or current_user.city or "").strip()
+
     stmt = select(Fighter).where(
         Fighter.id != current_user.id,
         Fighter.role == "fighter",
         Fighter.verification_status.notin_(["Banned", "Suspended"]),
         ~Fighter.id.in_(already_swiped),
     )
-    if city:
-        stmt = stmt.where(Fighter.city.ilike(f"%{city}%"))
+    if effective_city:
+        stmt = stmt.where(func.lower(Fighter.city) == effective_city.lower())
 
     candidates = db.scalars(stmt).all()
 
-    # Loop kembali ke semua petarung lain jika semua sudah pernah di-swipe (ditolak/ditantang)
+    # Loop kembali ke semua petarung lain di kota yang sama jika semua sudah pernah di-swipe
     if not candidates:
         loop_stmt = select(Fighter).where(
             Fighter.id != current_user.id,
             Fighter.role == "fighter",
             Fighter.verification_status.notin_(["Banned", "Suspended"]),
         )
-        if city:
-            loop_stmt = loop_stmt.where(Fighter.city.ilike(f"%{city}%"))
+        if effective_city:
+            loop_stmt = loop_stmt.where(func.lower(Fighter.city) == effective_city.lower())
         candidates = db.scalars(loop_stmt).all()
 
     scored: list[tuple[float, Fighter]] = []
@@ -88,6 +90,12 @@ def _record_swipe(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Petarung ini sedang dibanned atau disuspend",
         )
+    if action == LIKE and current_user.city and target.city:
+        if current_user.city.strip().lower() != target.city.strip().lower():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Tidak bisa match beda kota (kamu: {current_user.city}, lawan: {target.city})",
+            )
 
     swipe = db.scalar(
         select(Swipe).where(

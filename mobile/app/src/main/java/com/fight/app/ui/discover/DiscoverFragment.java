@@ -147,6 +147,12 @@ public class DiscoverFragment extends Fragment {
             loadRecommendations();
         });
 
+        View btnLeaderboard = requireView().findViewById(R.id.btnLeaderboard);
+        if (btnLeaderboard != null) {
+            btnLeaderboard.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), LeaderboardActivity.class)));
+        }
+
         btnFilter.setOnClickListener(v -> showFilterDialog());
     }
 

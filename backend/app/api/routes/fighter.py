@@ -83,6 +83,25 @@ def admin_list_fighters(
     return fighters
 
 
+@router.get("/leaderboard", response_model=list[FighterPublic])
+def get_leaderboard(
+    limit: int = Query(default=50, ge=1, le=100),
+    current_user: Fighter = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return fighters ranked by wins descending, losses ascending."""
+    fighters = db.scalars(
+        select(Fighter)
+        .where(
+            Fighter.role == "fighter",
+            Fighter.verification_status.notin_(["Banned"]),
+        )
+        .order_by(Fighter.wins.desc(), Fighter.draws.desc(), Fighter.losses.asc(), Fighter.id.asc())
+        .limit(limit)
+    ).all()
+    return fighters
+
+
 @router.get("/{fighter_id}", response_model=FighterPublic)
 def get_fighter_detail(
     fighter_id: int,

@@ -70,6 +70,11 @@ public final class AuthApi {
         ApiClient.get("/fighters/" + fighterId, token, Fighter.class, callback);
     }
 
+    public static void getLeaderboard(String token, ApiCallback<java.util.List<Fighter>> callback) {
+        java.lang.reflect.Type listType = new com.google.gson.reflect.TypeToken<java.util.List<Fighter>>() {}.getType();
+        ApiClient.get("/fighters/leaderboard", token, listType, callback);
+    }
+
     public static void updateProfile(String token, UpdateProfileRequest body,
                                      ApiCallback<Fighter> callback) {
         ApiClient.put("/fighters/me", body, token, Fighter.class, callback);

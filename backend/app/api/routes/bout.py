@@ -18,6 +18,7 @@ from app.models.bout import (
     Bout,
 )
 from app.models.fighter import Fighter
+from app.models.message import Message
 from app.schemas.bout import (
     BoutAccept,
     BoutAction,
@@ -100,6 +101,20 @@ def create_bout(
     db.commit()
     db.refresh(bout)
 
+    if not payload.auto_accept:
+        loc_text = bout.venue_name or bout.location or "Lokasi Bebas"
+        note_text = bout.notes or "Menunggu konfirmasi lawan"
+        db.add(
+            Message(
+                sender_id=current_user.id,
+                receiver_id=opponent.id,
+                bout_id=bout.id,
+                content=f"📅 Ajuan Jadwal Sparring: {loc_text} · {note_text}",
+                is_read=False,
+            )
+        )
+        db.commit()
+
     return _preload_fighters(db, bout)
 
 
@@ -164,6 +179,15 @@ def accept_bout(
     if payload.notes:
         bout.notes = f"{bout.notes or ''}\nLawan: {payload.notes}".strip()
 
+    db.add(
+        Message(
+            sender_id=current_user.id,
+            receiver_id=bout.challenger_id,
+            bout_id=bout.id,
+            content="✅ Jadwal sparring diterima! Silakan lanjutkan pembayaran deposit untuk membuka chat penuh.",
+            is_read=False,
+        )
+    )
     db.commit()
     db.refresh(bout)
     return _preload_fighters(db, bout)
