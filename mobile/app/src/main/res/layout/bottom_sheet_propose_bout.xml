@@ -170,7 +170,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Pilih dari Rekomendasi Gym / Sasana (Opsional)"
+            android:text="Pilih Rekomendasi Gym / Sasana"
             android:textColor="@color/bp_text"
             app:strokeColor="@color/bp_border" />
 
@@ -186,17 +186,17 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="text"
-                android:text="65.0 kg (Catchweight)"
+                android:text="65.0 kg"
                 android:textColor="@color/bp_text" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Tombol Kirim & Lanjut Bayar -->
+        <!-- Tombol Kirim Ajuan Laga -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPropose"
             style="@style/Widget.BP.Button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Konfirmasi &amp; Lanjut Bayar QRIS" />
+            android:text="Kirim Ajuan Laga" />
     </LinearLayout>
 </ScrollView>
