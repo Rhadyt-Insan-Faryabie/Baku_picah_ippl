@@ -55,11 +55,11 @@ async function loadRealFighters() {
       const mapped = res.data.map((f) => ({
         id: f.id,
         name: f.full_name || f.username,
-        nickname: f.username,
+        nickname: f.nickname || f.username,
         username: f.username || '-',
         email: f.email || '-',
         lastResetPassword: '',
-        gym: f.city ? `${f.city} Martial Arts` : 'Baku Picah Training Camp',
+        gym: f.gym || (f.city ? `${f.city} (Mandiri)` : 'Mandiri / Bebas'),
         weightClass: f.weight_class || 'Catchweight',
         weightKg: f.weight_kg || 70,
         record: `${f.wins || 0}-${f.losses || 0}-${f.draws || 0}`,
