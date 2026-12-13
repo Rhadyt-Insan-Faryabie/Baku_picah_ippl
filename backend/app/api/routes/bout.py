@@ -78,6 +78,33 @@ def create_bout(
         .order_by(Bout.id.desc())
     )
     if existing_active is not None:
+        updated = False
+        if payload.location:
+            existing_active.location = payload.location
+            updated = True
+        if payload.venue_name:
+            existing_active.venue_name = payload.venue_name
+            updated = True
+        if payload.scheduled_at is not None:
+            existing_active.scheduled_at = payload.scheduled_at
+            updated = True
+        if payload.notes:
+            existing_active.notes = payload.notes
+            updated = True
+        if updated and not payload.auto_accept:
+            loc_text = existing_active.venue_name or existing_active.location or "Lokasi Bebas"
+            note_text = existing_active.notes or "Jadwal diperbarui"
+            db.add(
+                Message(
+                    sender_id=current_user.id,
+                    receiver_id=opponent.id,
+                    bout_id=existing_active.id,
+                    content=f"📅 Jadwal Sparring Diperbarui: {loc_text} · {note_text}",
+                    is_read=False,
+                )
+            )
+            db.commit()
+            db.refresh(existing_active)
         return _preload_fighters(db, existing_active)
 
     weight_class = weight_class_for(current_user.weight_kg) or weight_class_for(opponent.weight_kg)

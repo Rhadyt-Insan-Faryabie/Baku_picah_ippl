@@ -137,7 +137,17 @@ public class ProposeBoutBottomSheet extends BottomSheetDialogFragment {
                 @Override
                 public void onSuccess(BoutItem bout) {
                     if (isAdded()) {
-                        if (bout != null && ("accepted".equalsIgnoreCase(bout.status) || bout.opponentAccepted)) {
+                        int myId = SessionManager.getFighterId(requireContext());
+                        boolean myPaid = bout != null && ((bout.opponentId == myId)
+                                ? bout.opponentDepositPaid : bout.challengerDepositPaid);
+                        if (myPaid) {
+                            Toast.makeText(requireContext(),
+                                    "Jadwal sparring diperbarui & dikirim ke chat!",
+                                    Toast.LENGTH_SHORT).show();
+                            if (proposedListener != null) {
+                                proposedListener.onBoutProposed();
+                            }
+                        } else if (bout != null && ("accepted".equalsIgnoreCase(bout.status) || bout.opponentAccepted)) {
                             Toast.makeText(requireContext(), "Laga siap! Silakan bayar deposit escrow.", Toast.LENGTH_SHORT).show();
                             Intent intent = new Intent(requireContext(), DepositCheckoutActivity.class);
                             intent.putExtra("bout_id", bout.id);
