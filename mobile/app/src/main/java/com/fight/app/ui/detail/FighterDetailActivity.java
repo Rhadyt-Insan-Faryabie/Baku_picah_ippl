@@ -69,6 +69,7 @@ public class FighterDetailActivity extends AppCompatActivity {
         initViews();
         readIntentData();
         setupListeners();
+        loadFighterFromServer();
     }
 
     private void initViews() {
@@ -170,6 +171,71 @@ public class FighterDetailActivity extends AppCompatActivity {
 
         int matchScore = intent.getIntExtra("match_score", 92);
         tvMatchScore.setText(matchScore + "%");
+    }
+
+    private void loadFighterFromServer() {
+        String token = SessionManager.getToken(this);
+        if (TextUtils.isEmpty(token) || fighterId <= 0) return;
+
+        com.fight.app.data.api.AuthApi.getFighterDetail(token, fighterId, new ApiCallback<com.fight.app.data.model.Fighter>() {
+            @Override
+            public void onSuccess(com.fight.app.data.model.Fighter f) {
+                if (isFinishing() || f == null) return;
+                String name = f.displayName();
+                if (!TextUtils.isEmpty(name)) {
+                    fighterName = name;
+                    tvName.setText(fighterName.toUpperCase(Locale.ROOT));
+                    btnChallenge.setText("Tantang " + fighterName.split(" ")[0]);
+                }
+                if (!TextUtils.isEmpty(f.nickname)) {
+                    tvNickname.setText(f.nickname.toUpperCase(Locale.ROOT));
+                } else if (!TextUtils.isEmpty(f.username)) {
+                    tvNickname.setText("@" + f.username.toUpperCase(Locale.ROOT));
+                }
+                if (!TextUtils.isEmpty(f.city)) {
+                    tvSubtitle.setText(f.city);
+                }
+                tvWins.setText(String.valueOf(f.wins));
+                tvLosses.setText(String.valueOf(f.losses));
+                tvDraws.setText(String.valueOf(f.draws));
+
+                String wc = !TextUtils.isEmpty(f.weightClass) ? f.weightClass : "MMA";
+                String disc = (f.martialArts != null && !f.martialArts.isEmpty())
+                        ? TextUtils.join(", ", f.martialArts) : "MMA";
+                tvDiscipline.setText(disc + " / " + wc);
+
+                if (f.weightKg != null && f.weightKg > 0 && f.heightCm != null && f.heightCm > 0) {
+                    tvWeightHeight.setText(String.format(Locale.US, "%.1f kg / %.0f cm", f.weightKg, f.heightCm));
+                } else if (f.weightKg != null && f.weightKg > 0) {
+                    tvWeightHeight.setText(String.format(Locale.US, "%.1f kg", f.weightKg));
+                }
+
+                if (tvGym != null && !TextUtils.isEmpty(f.gym)) {
+                    tvGym.setText(f.gym);
+                }
+                if (tvBio != null && !TextUtils.isEmpty(f.bio)) {
+                    tvBio.setText(f.bio);
+                }
+                if (!TextUtils.isEmpty(f.profilePhotoUrl) && ivPortrait != null) {
+                    try {
+                        String b64 = f.profilePhotoUrl;
+                        int idx = b64.indexOf(',');
+                        if (idx >= 0) b64 = b64.substring(idx + 1);
+                        byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                        Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                        if (bmp != null) {
+                            ivPortrait.setImageBitmap(bmp);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // Keep Intent fallback data on network error
+            }
+        });
     }
 
     private void setupListeners() {

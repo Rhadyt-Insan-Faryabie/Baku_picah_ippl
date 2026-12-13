@@ -66,6 +66,10 @@ public final class AuthApi {
         ApiClient.get("/fighters/me", token, Fighter.class, callback);
     }
 
+    public static void getFighterDetail(String token, int fighterId, ApiCallback<Fighter> callback) {
+        ApiClient.get("/fighters/" + fighterId, token, Fighter.class, callback);
+    }
+
     public static void updateProfile(String token, UpdateProfileRequest body,
                                      ApiCallback<Fighter> callback) {
         ApiClient.put("/fighters/me", body, token, Fighter.class, callback);
