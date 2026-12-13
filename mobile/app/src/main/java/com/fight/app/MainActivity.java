@@ -19,6 +19,8 @@ import com.fight.app.ui.discover.DiscoverFragment;
 import com.fight.app.ui.matches.MatchesFragment;
 import com.fight.app.ui.profile.ProfileFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textview.MaterialTextView;
 
 /**
  * Host activity for the fighter app's primary navigation:
@@ -26,15 +28,34 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  */
 public class MainActivity extends AppCompatActivity {
 
+    private static final int[] TRACK_RES = {
+            R.raw.song_memory_of_me,
+            R.raw.song_fragile_carbon,
+            R.raw.song_beyond_the_flesh
+    };
+    private static final String[] TRACK_LABELS = {
+            "Memory of Me — faxjri (BEYOND HUMAN)",
+            "Fragile Carbon — faxjri (BEYOND HUMAN)",
+            "Beyond the Flesh — faxjri (BEYOND HUMAN)"
+    };
+
     private BottomNavigationView bottomNav;
+    private MaterialTextView btnLobbyMusic;
     private MediaPlayer lobbyPlayer;
+    private int currentTrackIndex = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        currentTrackIndex = Math.max(0, Math.min(TRACK_RES.length - 1, SessionManager.getMusicTrack(this)));
+        btnLobbyMusic = findViewById(R.id.btnLobbyMusic);
+        if (btnLobbyMusic != null) {
+            btnLobbyMusic.setOnClickListener(v -> showMusicControlDialog());
+        }
         initLobbyMusic();
+        updateMusicButtonUi();
 
         bottomNav = findViewById(R.id.bottomNav);
         bottomNav.setOnItemSelectedListener(item -> {
@@ -50,20 +71,81 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void initLobbyMusic() {
+        releaseLobbyPlayer();
         try {
-            lobbyPlayer = MediaPlayer.create(this, R.raw.lobby_bgm);
+            int resId = TRACK_RES[currentTrackIndex];
+            lobbyPlayer = MediaPlayer.create(this, resId);
             if (lobbyPlayer != null) {
                 lobbyPlayer.setLooping(true);
-                lobbyPlayer.setVolume(0.30f, 0.30f);
+                lobbyPlayer.setVolume(0.35f, 0.35f);
             }
         } catch (Exception ignored) {
         }
     }
 
+    private void releaseLobbyPlayer() {
+        if (lobbyPlayer != null) {
+            try {
+                if (lobbyPlayer.isPlaying()) lobbyPlayer.stop();
+                lobbyPlayer.release();
+            } catch (Exception ignored) {
+            }
+            lobbyPlayer = null;
+        }
+    }
+
+    private void updateMusicButtonUi() {
+        if (btnLobbyMusic == null) return;
+        boolean enabled = SessionManager.isMusicEnabled(this);
+        btnLobbyMusic.setText(enabled ? "🎵 faxjri" : "🔇 Musik");
+        btnLobbyMusic.setAlpha(enabled ? 1.0f : 0.7f);
+    }
+
+    private void showMusicControlDialog() {
+        boolean enabled = SessionManager.isMusicEnabled(this);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("🎵 Musik Lobby · Album BEYOND HUMAN (faxjri)")
+                .setSingleChoiceItems(TRACK_LABELS, currentTrackIndex, (dialog, which) -> {
+                    currentTrackIndex = which;
+                    SessionManager.setMusicTrack(this, which);
+                    SessionManager.setMusicEnabled(this, true);
+                    initLobbyMusic();
+                    if (lobbyPlayer != null) {
+                        try {
+                            lobbyPlayer.start();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    updateMusicButtonUi();
+                })
+                .setPositiveButton(enabled ? "Matikan Musik" : "Nyalakan Musik", (dialog, which) -> {
+                    boolean nextState = !enabled;
+                    SessionManager.setMusicEnabled(this, nextState);
+                    if (nextState) {
+                        if (lobbyPlayer == null) initLobbyMusic();
+                        if (lobbyPlayer != null && !lobbyPlayer.isPlaying()) {
+                            try {
+                                lobbyPlayer.start();
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    } else if (lobbyPlayer != null && lobbyPlayer.isPlaying()) {
+                        try {
+                            lobbyPlayer.pause();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    updateMusicButtonUi();
+                })
+                .setNegativeButton("Tutup", null)
+                .show();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        if (lobbyPlayer != null && !lobbyPlayer.isPlaying()) {
+        updateMusicButtonUi();
+        if (SessionManager.isMusicEnabled(this) && lobbyPlayer != null && !lobbyPlayer.isPlaying()) {
             try {
                 lobbyPlayer.start();
             } catch (Exception ignored) {
@@ -85,13 +167,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (lobbyPlayer != null) {
-            try {
-                lobbyPlayer.release();
-            } catch (Exception ignored) {
-            }
-            lobbyPlayer = null;
-        }
+        releaseLobbyPlayer();
     }
 
     private void verifyProfileComplete() {

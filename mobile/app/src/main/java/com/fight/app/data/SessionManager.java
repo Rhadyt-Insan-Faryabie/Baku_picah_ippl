@@ -17,6 +17,8 @@ public final class SessionManager {
     private static final String KEY_PAYOUT_ACCOUNT = "payout_account";
     private static final String KEY_SUSPENDED = "is_suspended";
     private static final String KEY_SUSPENDED_UNTIL = "suspended_until";
+    private static final String KEY_MUSIC_ENABLED = "lobby_music_enabled";
+    private static final String KEY_MUSIC_TRACK = "lobby_music_track";
 
     private SessionManager() {
     }
@@ -89,6 +91,22 @@ public final class SessionManager {
 
     public static String getSuspendedUntil(Context context) {
         return prefs(context).getString(KEY_SUSPENDED_UNTIL, null);
+    }
+
+    public static void setMusicEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_MUSIC_ENABLED, enabled).apply();
+    }
+
+    public static boolean isMusicEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_MUSIC_ENABLED, true);
+    }
+
+    public static void setMusicTrack(Context context, int index) {
+        prefs(context).edit().putInt(KEY_MUSIC_TRACK, index).apply();
+    }
+
+    public static int getMusicTrack(Context context) {
+        return prefs(context).getInt(KEY_MUSIC_TRACK, 0);
     }
 
     public static void clear(Context context) {
