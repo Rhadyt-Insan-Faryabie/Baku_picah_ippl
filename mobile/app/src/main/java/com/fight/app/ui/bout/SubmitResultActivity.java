@@ -62,6 +62,7 @@ public class SubmitResultActivity extends AppCompatActivity {
         btnReportBout = findViewById(R.id.btnReportBout);
 
         setupDropdowns();
+        btnSubmit.setText("Kirim Hasil Bout #" + boutId);
 
         btnSubmit.setOnClickListener(v -> submitResult());
         if (btnReportBout != null) {
@@ -137,9 +138,11 @@ public class SubmitResultActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
+                btnSubmit.setEnabled(true);
+                btnSubmit.setText("Kirim Hasil Bout #" + boutId);
                 Toast.makeText(SubmitResultActivity.this,
-                        "Hasil tersimpan: " + message, Toast.LENGTH_SHORT).show();
-                finish();
+                        "Gagal mengirim hasil: " + (message != null ? message : "Periksa koneksi internet"),
+                        Toast.LENGTH_LONG).show();
             }
         });
     }
