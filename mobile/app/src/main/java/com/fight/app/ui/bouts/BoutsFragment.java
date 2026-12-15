@@ -449,8 +449,11 @@ public class BoutsFragment extends Fragment {
             }
         }
 
+        boolean readyToFinish = (userPaid && partnerPaid)
+                || "APPROVED".equalsIgnoreCase(st)
+                || "CONFIRMED".equalsIgnoreCase(st);
         if (btnSubmitResult != null) {
-            btnSubmitResult.setVisibility("APPROVED".equalsIgnoreCase(st) ? View.VISIBLE : View.GONE);
+            btnSubmitResult.setVisibility(readyToFinish ? View.VISIBLE : View.GONE);
         }
     }
 
